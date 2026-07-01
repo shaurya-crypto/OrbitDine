@@ -1,16 +1,23 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import Image from "next/image";
-import { MenuItemCard } from "./MenuItemCard"; // Assuming we want a mini version or we can just use a custom card
+import { useCart } from "@/hooks/useCart";
+import { useSessionStore } from "@/stores/sessionStore";
+import { QuantitySelector } from "./QuantitySelector";
+import { useToast } from "@/components/ui/ToastProvider";
 
 interface CarouselProps {
   title: string;
   items: any[];
   badgeColor?: string;
   badgeText?: string;
-  onAddToCart: (item: any) => void;
+  restaurantId?: string;
 }
 
-export function FeaturedCarousel({ title, items, badgeColor = "bg-accent", badgeText, onAddToCart }: CarouselProps) {
+export function FeaturedCarousel({ title, items, badgeColor = "bg-accent", badgeText, restaurantId }: CarouselProps) {
+  const { sessionId } = useSessionStore();
+  const { data: cartData, addToCart, updateQuantity, removeFromCart, isAdding } = useCart(sessionId);
+  const toast = useToast();
+
   if (!items || items.length === 0) return null;
 
   return (
@@ -58,14 +65,59 @@ export function FeaturedCarousel({ title, items, badgeColor = "bg-accent", badge
               <h3 className="font-semibold text-zinc-900 dark:text-white text-sm truncate">{item.name}</h3>
               <p className="text-zinc-500 dark:text-zinc-400 text-xs mt-1 line-clamp-2 min-h-[32px]">{item.description}</p>
               
-              <div className="mt-auto pt-3 flex justify-between items-center">
+              <div className="mt-auto pt-3 flex justify-between items-center h-[40px]">
                 <span className="font-bold text-zinc-900 dark:text-white">₹{item.price}</span>
-                <button 
-                  onClick={() => onAddToCart(item)}
-                  className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs font-semibold px-4 py-1.5 rounded-lg hover:scale-105 transition-transform"
-                >
-                  ADD
-                </button>
+                
+                {(() => {
+                  const cartItem = cartData?.cart?.find((ci: any) => ci.menuItemId === item.id);
+                  const quantity = cartItem?.quantity || 0;
+
+                  const handleAdd = async () => {
+                    if (!sessionId) {
+                      toast.error("Please scan the QR code at your table to place an order.");
+                      return;
+                    }
+                    try {
+                      if (item.id && restaurantId) {
+                        fetch("/api/analytics/track", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ restaurantId, sessionId, eventType: "add_to_cart", itemId: item.id })
+                        }).catch(() => {});
+                      }
+                      await addToCart({ sessionId, menuItemId: item.id, quantity: 1 });
+                      toast.success(`Added ${item.name} to cart!`);
+                    } catch (error) {
+                      toast.error("Failed to add item to cart.");
+                    }
+                  };
+
+                  const handleIncrease = () => {
+                    if (!sessionId || !cartItem) return;
+                    updateQuantity({ sessionId, cartItemId: cartItem._id, quantity: quantity + 1 });
+                  };
+
+                  const handleDecrease = async () => {
+                    if (!sessionId || !cartItem) return;
+                    if (quantity === 1) {
+                      await removeFromCart({ sessionId, cartItemId: cartItem._id });
+                    } else {
+                      updateQuantity({ sessionId, cartItemId: cartItem._id, quantity: quantity - 1 });
+                    }
+                  };
+
+                  return quantity > 0 ? (
+                    <QuantitySelector quantity={quantity} onIncrease={handleIncrease} onDecrease={handleDecrease} />
+                  ) : (
+                    <button 
+                      onClick={handleAdd}
+                      disabled={isAdding}
+                      className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs font-semibold px-4 py-1.5 rounded-lg hover:scale-105 transition-transform flex items-center gap-1 disabled:opacity-50"
+                    >
+                      ADD <Plus size={12} />
+                    </button>
+                  );
+                })()}
               </div>
             </div>
           </div>

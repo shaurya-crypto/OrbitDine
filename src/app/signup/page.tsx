@@ -46,12 +46,7 @@ function SignupForm() {
   const [roleSelection, setRoleSelection] = useState<string>(inviteRole || "customer");
   const { roles: storeRoles, setAuth } = useAuthStore();
 
-  useEffect(() => {
-    if (storeRoles && storeRoles.length > 0) {
-      const highestRole = ["owner", "manager", "staff", "kitchen", "customer"].find(r => storeRoles.includes(r as any)) || "customer";
-      router.replace(`/dashboard/${highestRole}`);
-    }
-  }, [storeRoles, router]);
+
 
   const {
     register,
@@ -200,7 +195,7 @@ function SignupForm() {
   };
 
   return (
-    <main className="min-h-screen w-full flex items-center justify-center p-6 relative bg-base selection:bg-accent/30 selection:text-text-primary">
+    <main className="min-h-[100dvh] w-full flex flex-col items-center justify-center p-6 pt-24 md:p-12 relative bg-base selection:bg-accent/30 selection:text-text-primary">
       {/* Background Orbs */}
       <div className="absolute top-[10%] left-[20%] w-[500px] h-[500px] bg-accent-soft rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[10%] right-[20%] w-[400px] h-[400px] bg-accent-soft/60 rounded-full blur-[100px] pointer-events-none" />

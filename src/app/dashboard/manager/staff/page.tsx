@@ -152,7 +152,7 @@ export default function StaffManagementPage() {
                               type="checkbox" 
                               checked={editRoles.includes(r)} 
                               onChange={() => toggleRole(r)}
-                              className="w-3 h-3 accent-neutral-900"
+                              className="w-3 h-3 shrink-0 accent-neutral-900"
                             />
                             <span className="capitalize">{r}</span>
                           </label>

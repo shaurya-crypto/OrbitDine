@@ -30,17 +30,7 @@ export default function LoginPage() {
   const { roles, setAuth } = useAuthStore();
   const toast = useToast();
 
-  useEffect(() => {
-    const currentRoles = useAuthStore.getState().roles;
-    if (currentRoles && currentRoles.length > 0) {
-      if (currentRoles.includes("superadmin")) {
-        router.replace("/admin/dashboard");
-        return;
-      }
-      const highestRole = ["owner", "manager", "staff", "kitchen", "customer"].find(r => currentRoles.includes(r as any)) || "customer";
-      router.replace(`/dashboard/${highestRole}`);
-    }
-  }, []);
+
 
   const {
     register,
@@ -169,7 +159,7 @@ export default function LoginPage() {
       </div>
 
       {/* Right Side: Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 md:p-12 relative">
+      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center p-6 pt-24 md:p-12 relative min-h-[100dvh] lg:min-h-0">
         {/* Mobile Header */}
         <div className="absolute top-6 left-6 lg:hidden flex justify-between w-[calc(100%-3rem)] items-center">
           <Link href="/" className="text-2xl font-serif tracking-tight text-text-primary block">
@@ -242,7 +232,7 @@ export default function LoginPage() {
                 type="checkbox" 
                 id="rememberMe" 
                 {...register("rememberMe")}
-                className="w-4 h-4 rounded border-border text-accent focus:ring-accent" 
+                className="w-4 h-4 shrink-0 rounded border-border text-accent focus:ring-accent" 
               />
               <label htmlFor="rememberMe" className="text-sm text-text-secondary cursor-pointer">Remember me for 30 days</label>
             </div>

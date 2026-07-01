@@ -20,6 +20,7 @@ export function SessionDrawer({ restaurantId }: { restaurantId: string }) {
   const { data: tables } = useRealtimeTables(restaurantId);
   const queryClient = useQueryClient();
   const [showQR, setShowQR] = useState(false);
+  const [generateBillModal, setGenerateBillModal] = useState<{isOpen: boolean}>({ isOpen: false });
   const toast = useToast();
   const { confirm } = useConfirm();
 
@@ -44,12 +45,13 @@ export function SessionDrawer({ restaurantId }: { restaurantId: string }) {
     }
   };
 
-  const handleGenerateBill = async () => {
+  const handleGenerateBill = async (paymentMethod?: "card" | "cash" | "online") => {
     if (!activeSession) return;
     try {
-      await axios.post("/api/bill/generate", { sessionId: activeSession._id, override: true });
+      await axios.post("/api/bill/generate", { sessionId: activeSession._id, override: true, paymentMethod });
       toast.success("Bill generated successfully.");
       queryClient.invalidateQueries({ queryKey: ["realtimeSessions", restaurantId] });
+      setGenerateBillModal({ isOpen: false });
     } catch (err: any) {
       toast.error(err.response?.data?.message || err.response?.data?.error || "Failed to generate bill.");
     }
@@ -148,7 +150,7 @@ export function SessionDrawer({ restaurantId }: { restaurantId: string }) {
 
       <div className="p-6 border-t border-neutral-100 dark:border-neutral-800 bg-[#fafafa] dark:bg-neutral-900 space-y-3">
         <button 
-          onClick={handleGenerateBill}
+          onClick={() => setGenerateBillModal({ isOpen: true })}
           disabled={!activeSession}
           className="w-full bg-[#8b8b8b] dark:bg-neutral-700 text-white py-3.5 rounded-2xl font-medium flex items-center justify-center space-x-2 disabled:opacity-50 hover:bg-[#7a7a7a] dark:hover:bg-neutral-600 transition-colors"
         >
@@ -194,6 +196,39 @@ export function SessionDrawer({ restaurantId }: { restaurantId: string }) {
         )}
       </div>
       {showQR && <PrintQRCodeModal tableId={selectedTableId as string} onClose={() => setShowQR(false)} />}
+      
+      {/* Generate Bill Modal */}
+      {generateBillModal.isOpen && (
+        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden">
+            <div className="p-6">
+              <h2 className="text-xl font-bold font-sans mb-1 text-neutral-900 dark:text-white">Generate Bill</h2>
+              <p className="text-sm text-neutral-500 mb-6">Select the payment mode to attach to this bill, or skip to ask later.</p>
+              
+              <div className="space-y-3 mb-6">
+                <button onClick={() => handleGenerateBill("cash")} className="w-full bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-900 dark:text-white py-3 rounded-xl font-medium transition-colors">
+                  💵 Cash
+                </button>
+                <button onClick={() => handleGenerateBill("card")} className="w-full bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-900 dark:text-white py-3 rounded-xl font-medium transition-colors">
+                  💳 Card
+                </button>
+                <button onClick={() => handleGenerateBill("online")} className="w-full bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-900 dark:text-white py-3 rounded-xl font-medium transition-colors">
+                  📱 Online / UPI
+                </button>
+                <button onClick={() => handleGenerateBill()} className="w-full bg-accent hover:bg-accent/90 text-white py-3 rounded-xl font-medium transition-colors">
+                  Skip for Now
+                </button>
+              </div>
+
+              <div className="flex justify-center border-t border-neutral-100 dark:border-neutral-800 pt-4">
+                <button onClick={() => setGenerateBillModal({ isOpen: false })} className="text-sm font-medium text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors px-4 py-2">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

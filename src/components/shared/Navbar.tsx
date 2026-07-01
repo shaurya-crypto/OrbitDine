@@ -20,10 +20,32 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
-  const { roles } = useAuthStore();
+  const { roles, logout, setAuth } = useAuthStore();
   const highestRole = roles && roles.length > 0 ? ((["owner", "manager", "staff", "kitchen", "customer"] as Role[]).find(r => roles.includes(r)) || "customer") : null;
   const logoRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    // Validate session on mount if we think we are logged in
+    if (roles && roles.length > 0) {
+      fetch("/api/auth/status")
+        .then(async (res) => {
+          if (!res.ok) {
+            logout();
+          } else {
+            const data = await res.json();
+            if (!data.authenticated) {
+              logout();
+            } else {
+              setAuth(data.userId, data.roles, data.restaurantId, data.fullName);
+            }
+          }
+        })
+        .catch(() => {
+          logout();
+        });
+    }
+  }, []);
 
   // Scroll effect
   useEffect(() => {
@@ -47,42 +69,7 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Magnetic CTA
-  useEffect(() => {
-    const cta = ctaRef.current;
-    if (!cta) return;
-
-    const handleMouseMove = (e: MouseEvent) => {
-      const rect = cta.getBoundingClientRect();
-      const x = e.clientX - rect.left - rect.width / 2;
-      const y = e.clientY - rect.top - rect.height / 2;
-
-      // Only magnetize if close
-      const distance = Math.sqrt(x * x + y * y);
-      if (distance < 100) {
-        gsap.to(cta, {
-          x: x * 0.2,
-          y: y * 0.2,
-          duration: 0.4,
-          ease: "power2.out"
-        });
-      } else {
-        gsap.to(cta, { x: 0, y: 0, duration: 0.4, ease: "power2.out" });
-      }
-    };
-
-    const handleMouseLeave = () => {
-      gsap.to(cta, { x: 0, y: 0, duration: 0.4, ease: "power2.out" });
-    };
-
-    window.addEventListener("mousemove", handleMouseMove);
-    cta.addEventListener("mouseleave", handleMouseLeave);
-    
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      cta.removeEventListener("mouseleave", handleMouseLeave);
-    };
-  }, []);
+  // Magnetic CTA removed as requested
 
   return (
     <>
@@ -93,21 +80,21 @@ export function Navbar() {
             : "py-6 bg-transparent border-b-transparent"
         }`}
       >
-        <div className="max-w-[1920px] mx-auto px-6 md:px-12 lg:px-24 flex items-center justify-between">
+        <div className="max-w-[1920px] mx-auto px-6 md:px-12 lg:px-24 flex items-center justify-between gap-8">
           
           <div ref={logoRef} className="flex-shrink-0 flex items-center">
-            <Link href="/" className="text-2xl font-serif tracking-tight text-text-primary">
+            <Link href="/" className="text-2xl font-serif tracking-tight text-text-primary flex items-center mb-1">
               Orbit<span className="text-accent">Dine</span>
             </Link>
           </div>
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-8">
+          <nav className="hidden md:flex items-center gap-8 self-center h-full">
             {navLinks.map((link) => (
               <Link 
                 key={link.name} 
                 href={link.href}
-                className="group relative text-sm font-medium text-text-secondary hover:text-text-primary transition-colors"
+                className="group relative text-sm font-medium text-text-secondary hover:text-text-primary transition-colors flex items-center"
               >
                 {link.name}
                 <span className="absolute -bottom-1 left-0 w-0 h-[2px] bg-text-primary transition-all duration-300 group-hover:w-full" />
@@ -116,25 +103,25 @@ export function Navbar() {
           </nav>
 
           {/* Desktop Actions */}
-          <div className="hidden md:flex items-center gap-6">
+          <div className="hidden md:flex items-center gap-8 self-center h-full">
             <ThemeToggle />
             {isMounted && highestRole ? (
               <Link 
                 ref={ctaRef}
                 href={`/dashboard/${highestRole}`}
-                className="px-6 py-2.5 bg-text-primary text-base text-sm font-medium rounded-full hover:scale-105 active:scale-95 transition-transform"
+                className="px-6 py-2.5 bg-text-primary text-base font-medium rounded-full hover:scale-105 active:scale-95 transition-transform flex items-center justify-center"
               >
                 Go to Dashboard
               </Link>
             ) : (
               <>
-                <Link href="/login" className="text-sm font-bold text-neutral-900 dark:text-neutral-300 hover:text-black dark:hover:text-white transition-colors">
+                <Link href="/login" className="text-sm font-bold text-neutral-900 dark:text-neutral-300 hover:text-black dark:hover:text-white transition-colors flex items-center">
                   Login
                 </Link>
                 <Link 
                   ref={ctaRef}
                   href="/signup" 
-                  className="px-6 py-2.5 bg-text-primary text-base text-sm font-medium rounded-full hover:scale-105 active:scale-95 transition-transform"
+                  className="px-6 py-2.5 bg-text-primary text-base font-medium rounded-full hover:scale-105 active:scale-95 transition-transform flex items-center justify-center"
                 >
                   Get Started
                 </Link>

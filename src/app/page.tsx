@@ -66,7 +66,7 @@ export default function Home() {
       <FeaturesSection />
       <WhyOrbitDineSection />
       {/* <LiveInsightsSection /> */}
-      <FounderShowcase />
+      {/* <FounderShowcase /> */}
       <PartnerSection />
       <FAQSection />
       {/* <CTASection /> */}

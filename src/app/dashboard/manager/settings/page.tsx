@@ -40,6 +40,9 @@ export default function SettingsPage() {
     website: "",
     instagram: "",
     facebook: "",
+    cgstPercentage: 0,
+    sgstPercentage: 0,
+    gstin: "",
   });
 
   useEffect(() => {
@@ -71,6 +74,9 @@ export default function SettingsPage() {
               website: data.socialLinks?.website || "",
               instagram: data.socialLinks?.instagram || "",
               facebook: data.socialLinks?.facebook || "",
+              cgstPercentage: data.settings?.cgstPercentage || 0,
+              sgstPercentage: data.settings?.sgstPercentage || 0,
+              gstin: data.settings?.gstin || "",
             });
           }
         })
@@ -129,6 +135,11 @@ export default function SettingsPage() {
         seoMetadata: {
           title: formData.seoTitle,
           description: formData.seoDescription
+        },
+        settings: {
+          cgstPercentage: Number(formData.cgstPercentage),
+          sgstPercentage: Number(formData.sgstPercentage),
+          gstin: formData.gstin
         }
       };
 
@@ -253,6 +264,24 @@ export default function SettingsPage() {
                 <Clock size={16} className="text-accent" /> Closing Hours
               </label>
               <input name="closingHours" type="time" value={formData.closingHours} onChange={handleChange} className="w-full p-3 rounded-xl bg-base border border-border text-text-primary focus:outline-none focus:border-accent [color-scheme:dark]" />
+            </div>
+          </div>
+
+          {/* Tax & GST Settings */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6 pt-6 border-t border-border">
+            <div className="space-y-2">
+              <label className="text-[13px] font-medium text-text-secondary">GSTIN Number</label>
+              <input name="gstin" value={formData.gstin} onChange={handleChange} placeholder="e.g. 22AAAAA0000A1Z5" className="w-full p-3 rounded-xl bg-base border border-border text-text-primary focus:outline-none focus:border-accent uppercase" />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[13px] font-medium text-text-secondary">CGST (%)</label>
+              <input name="cgstPercentage" type="number" step="0.1" value={formData.cgstPercentage} onChange={handleChange} className="w-full p-3 rounded-xl bg-base border border-border text-text-primary focus:outline-none focus:border-accent" />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[13px] font-medium text-text-secondary">SGST (%)</label>
+              <input name="sgstPercentage" type="number" step="0.1" value={formData.sgstPercentage} onChange={handleChange} className="w-full p-3 rounded-xl bg-base border border-border text-text-primary focus:outline-none focus:border-accent" />
             </div>
           </div>
         </div>

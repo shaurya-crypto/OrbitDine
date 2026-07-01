@@ -9,6 +9,7 @@ import { usePerformance } from "../providers/PerformanceProvider";
 import { ArrowRight, PlayCircle } from "lucide-react";
 import React from "react";
 import Link from "next/link";
+import { useAuthStore, Role } from "@/stores/authStore";
 
 export interface HeroSectionProps {
   title?: React.ReactNode;
@@ -26,6 +27,13 @@ export function HeroSection({ title, subtitle }: HeroSectionProps = {}) {
 
   const { theme } = useTheme();
   const { isLowEndMode } = usePerformance();
+  const { roles } = useAuthStore();
+  const highestRole = roles && roles.length > 0 ? ((["owner", "manager", "staff", "kitchen", "customer"] as Role[]).find(r => roles.includes(r)) || "customer") : null;
+  const [isMounted, setIsMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   // Handle Video Theme Switching
   useEffect(() => {
@@ -164,12 +172,21 @@ export function HeroSection({ title, subtitle }: HeroSectionProps = {}) {
         </p>
 
         <div ref={buttonsRef} className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16 opacity-0">
-          <button className="group relative px-8 py-4 bg-text-primary text-base rounded-full overflow-hidden transition-transform hover:scale-105 active:scale-95 shadow-[0_0_40px_rgba(255,255,255,0.1)] hover:shadow-[0_0_60px_rgba(255,255,255,0.2)]">
-            <span className="relative z-10 flex items-center font-medium">
-              Get Started
-              <ArrowRight className="ml-2 w-4 h-4 transition-transform group-hover:translate-x-1" />
-            </span>
-          </button>
+          {isMounted && highestRole ? (
+            <Link href={`/dashboard/${highestRole}`} className="group relative px-8 py-4 bg-text-primary text-base rounded-full overflow-hidden shadow-[0_0_40px_rgba(255,255,255,0.1)] hover:shadow-[0_0_60px_rgba(255,255,255,0.2)]">
+              <span className="relative z-10 flex items-center font-medium">
+                Go to Dashboard
+                <ArrowRight className="ml-2 w-4 h-4 transition-transform group-hover:translate-x-1" />
+              </span>
+            </Link>
+          ) : (
+            <Link href="/login" className="group relative px-8 py-4 bg-text-primary text-base rounded-full overflow-hidden shadow-[0_0_40px_rgba(255,255,255,0.1)] hover:shadow-[0_0_60px_rgba(255,255,255,0.2)]">
+              <span className="relative z-10 flex items-center font-medium">
+                Get Started
+                <ArrowRight className="ml-2 w-4 h-4 transition-transform group-hover:translate-x-1" />
+              </span>
+            </Link>
+          )}
           <Link href="/coming-soon" className="group px-8 py-4 border border-border bg-glass backdrop-blur-lg rounded-full transition-all hover:bg-border/50 active:scale-95 text-text-primary">
             <span className="flex items-center font-medium">
               <PlayCircle className="mr-2 w-5 h-5 text-text-secondary group-hover:text-text-primary transition-colors" />

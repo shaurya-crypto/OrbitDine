@@ -28,19 +28,23 @@ export function calculateCartTotals(session: IOrderSession, restaurant: IRestaur
   const taxableAmount = Math.max(0, subtotal - discount);
 
   // Apply taxes and service charges based on restaurant settings
-  const taxPercentage = restaurant.settings?.taxPercentage || 0;
+  const cgstPercentage = restaurant.settings?.cgstPercentage || 0;
+  const sgstPercentage = restaurant.settings?.sgstPercentage || 0;
   const serviceChargePercentage = restaurant.settings?.serviceChargePercentage || 0;
 
-  const tax = (taxableAmount * taxPercentage) / 100;
+  const cgst = (taxableAmount * cgstPercentage) / 100;
+  const sgst = (taxableAmount * sgstPercentage) / 100;
   const serviceCharge = (taxableAmount * serviceChargePercentage) / 100;
   
-  const grandTotal = taxableAmount + tax + serviceCharge;
+  const grandTotal = taxableAmount + cgst + sgst + serviceCharge;
 
   return {
     cart: session.cart,
     subtotal: Number(subtotal.toFixed(2)),
     discount: Number(discount.toFixed(2)),
-    tax: Number(tax.toFixed(2)),
+    cgst: Number(cgst.toFixed(2)),
+    sgst: Number(sgst.toFixed(2)),
+    tax: Number((cgst + sgst).toFixed(2)), // Keep for legacy compatibility if needed
     serviceCharge: Number(serviceCharge.toFixed(2)),
     grandTotal: Number(grandTotal.toFixed(2)),
   };

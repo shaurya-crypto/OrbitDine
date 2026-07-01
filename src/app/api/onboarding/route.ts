@@ -72,6 +72,10 @@ export async function POST(req: NextRequest) {
         email,
         latitude,
         longitude,
+        location: latitude && longitude ? {
+          type: "Point",
+          coordinates: [longitude, latitude]
+        } : undefined,
         status: "active",
         settings: {
           currency: "USD",
@@ -102,6 +106,12 @@ export async function POST(req: NextRequest) {
       restaurant.email = email;
       restaurant.latitude = latitude;
       restaurant.longitude = longitude;
+      if (latitude && longitude) {
+        restaurant.location = {
+          type: "Point",
+          coordinates: [longitude, latitude]
+        };
+      }
       restaurant.status = "active";
       await restaurant.save();
       logger.info(`Updated restaurant ${restaurant._id} during onboarding replay`);

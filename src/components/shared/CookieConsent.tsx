@@ -107,7 +107,7 @@ export default function CookieConsent() {
                       <div className="text-sm font-medium text-text-primary mb-1">Strictly Necessary</div>
                       <div className="text-xs text-text-secondary">These cookies are required for the website to function and cannot be switched off.</div>
                     </div>
-                    <input type="checkbox" checked disabled className="mt-1" />
+                    <input type="checkbox" checked disabled className="mt-1 shrink-0" />
                   </div>
                   
                   <div className="flex items-start justify-between">
@@ -115,7 +115,7 @@ export default function CookieConsent() {
                       <div className="text-sm font-medium text-text-primary mb-1">Analytics</div>
                       <div className="text-xs text-text-secondary">Helps us understand how visitors interact with the website.</div>
                     </div>
-                    <input type="checkbox" defaultChecked className="mt-1 accent-accent" />
+                    <input type="checkbox" defaultChecked className="mt-1 shrink-0 accent-accent" />
                   </div>
                   
                   <div className="flex items-start justify-between">
@@ -123,7 +123,7 @@ export default function CookieConsent() {
                       <div className="text-sm font-medium text-text-primary mb-1">Marketing</div>
                       <div className="text-xs text-text-secondary">Used to deliver advertisements more relevant to you and your interests.</div>
                     </div>
-                    <input type="checkbox" className="mt-1 accent-accent" />
+                    <input type="checkbox" className="mt-1 shrink-0 accent-accent" />
                   </div>
                 </div>
 

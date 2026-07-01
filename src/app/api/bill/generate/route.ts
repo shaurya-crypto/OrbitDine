@@ -6,12 +6,14 @@ import OrderSessionModel from "@/models/OrderSession";
 import OrderModel from "@/models/Order";
 import RestaurantModel from "@/models/Restaurant";
 import BillModel from "@/models/Bill";
+import TableModel from "@/models/Table";
 import { eventBus } from "@/lib/services/eventBus";
 import crypto from "crypto";
 
 const generateBillSchema = z.object({
   sessionId: z.string().refine((val) => mongoose.Types.ObjectId.isValid(val), { message: "Invalid sessionId" }),
   override: z.boolean().optional().default(false),
+  paymentMethod: z.enum(["card", "cash", "online"]).optional(),
 });
 
 export async function POST(req: Request) {
@@ -28,7 +30,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: false, errors: result.error.flatten().fieldErrors }, { status: 400 });
   }
 
-  const { sessionId, override } = result.data;
+  const { sessionId, override, paymentMethod } = result.data;
   let retries = 3;
 
   while (retries > 0) {
@@ -43,10 +45,44 @@ export async function POST(req: Request) {
       if (existingBill && !override) {
         await dbSession.abortTransaction();
         dbSession.endSession();
+        
+        // Fetch extra info for receipt
+        const session = await OrderSessionModel.findById(sessionId);
+        let restaurantName = "OrbitDine";
+        let restaurantAddress = "";
+        let restaurantPhone = "";
+        let restaurantGstin = "";
+        let tableNumber = session?.tableId || "";
+        
+        if (session) {
+          const restaurant = await RestaurantModel.findById(session.restaurantId).lean();
+          const table = await TableModel.findById(session.tableId).lean();
+          
+          if (restaurant) {
+            restaurantName = restaurant.name;
+            restaurantAddress = restaurant.address || "";
+            restaurantPhone = restaurant.phone || "";
+            restaurantGstin = restaurant.settings?.gstin || "";
+          }
+          if (table && table.tableNumber) {
+            tableNumber = table.tableNumber;
+          }
+        }
+        
         return NextResponse.json({
           success: true,
           message: "Bill already exists for this session",
-          data: existingBill,
+          data: {
+            ...existingBill.toObject(),
+            restaurant: {
+              name: restaurantName,
+              address: restaurantAddress,
+              phone: restaurantPhone,
+              gstin: restaurantGstin
+            },
+            tableNumber,
+            customerName: session?.customerName || "Walk-in Guest",
+          },
         }, { status: 200 });
       }
 
@@ -64,6 +100,8 @@ export async function POST(req: Request) {
         dbSession.endSession();
         return NextResponse.json({ success: false, message: "Restaurant not found" }, { status: 404 });
       }
+
+      const table = await TableModel.findById(session.tableId).lean();
 
       // Aggregate all NON-CANCELLED orders for this session
       const orders = await OrderModel.find({
@@ -123,16 +161,20 @@ export async function POST(req: Request) {
 
       const taxableAmount = Math.max(0, compiledSubtotal - totalDiscount);
       
-      const taxPercentage = restaurant.settings?.taxPercentage || 0;
+      const cgstPercentage = restaurant.settings?.cgstPercentage || 0;
+      const sgstPercentage = restaurant.settings?.sgstPercentage || 0;
       const serviceChargePercentage = restaurant.settings?.serviceChargePercentage || 0;
 
-      const tax = (taxableAmount * taxPercentage) / 100;
+      const cgst = (taxableAmount * cgstPercentage) / 100;
+      const sgst = (taxableAmount * sgstPercentage) / 100;
+      const tax = cgst + sgst; // For legacy compatibility
       const serviceCharge = (taxableAmount * serviceChargePercentage) / 100;
       
       const grandTotal = taxableAmount + tax + serviceCharge;
 
       // 5. Build the Bill Document
       const billNumber = `INV-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+      const gstin = restaurant.settings?.gstin || "";
 
       // If an override is used and a bill exists, update it. Otherwise create a new one.
       let finalBill;
@@ -143,9 +185,13 @@ export async function POST(req: Request) {
         existingBill.discounts = discounts;
         existingBill.totalDiscount = Number(totalDiscount.toFixed(2));
         existingBill.tax = Number(tax.toFixed(2));
+        existingBill.cgst = Number(cgst.toFixed(2));
+        existingBill.sgst = Number(sgst.toFixed(2));
+        existingBill.gstin = gstin;
         existingBill.serviceCharge = Number(serviceCharge.toFixed(2));
         existingBill.grandTotal = Number(grandTotal.toFixed(2));
         existingBill.orderIds = orders.map((o: any) => o._id);
+        if (paymentMethod) existingBill.paymentMethod = paymentMethod;
         await existingBill.save({ session: dbSession });
         finalBill = existingBill;
       } else {
@@ -161,9 +207,13 @@ export async function POST(req: Request) {
             discounts,
             totalDiscount: Number(totalDiscount.toFixed(2)),
             tax: Number(tax.toFixed(2)),
+            cgst: Number(cgst.toFixed(2)),
+            sgst: Number(sgst.toFixed(2)),
+            gstin,
             serviceCharge: Number(serviceCharge.toFixed(2)),
             grandTotal: Number(grandTotal.toFixed(2)),
             status: "unpaid",
+            paymentMethod,
           }],
           { session: dbSession }
         );
@@ -204,7 +254,17 @@ export async function POST(req: Request) {
       return NextResponse.json({
         success: true,
         message: "Bill generated successfully",
-        data: finalBill,
+        data: {
+          ...(finalBill.toObject ? finalBill.toObject() : finalBill),
+          restaurant: {
+            name: restaurant.name,
+            address: restaurant.address,
+            phone: restaurant.phone,
+            gstin: restaurant.settings?.gstin
+          },
+          tableNumber: table?.tableNumber || session.tableId,
+          customerName: session.customerName || "Walk-in Guest",
+        },
       }, { status: 201 });
 
     } catch (error: any) {

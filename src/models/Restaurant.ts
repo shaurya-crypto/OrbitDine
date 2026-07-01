@@ -33,7 +33,10 @@ export interface IRestaurant extends Document, ISoftDeleted {
   reviewCount: number;
   averagePrice: number;
   settings: {
-    taxPercentage: number;
+    taxPercentage: number; // Deprecated
+    cgstPercentage?: number;
+    sgstPercentage?: number;
+    gstin?: string;
     serviceChargePercentage: number;
     currency: string;
     loyaltyEnabled: boolean;
@@ -178,6 +181,9 @@ const RestaurantSchema = new Schema<IRestaurant>(
     },
     settings: {
       taxPercentage: { type: Number, default: 0 },
+      cgstPercentage: { type: Number, default: 0 },
+      sgstPercentage: { type: Number, default: 0 },
+      gstin: { type: String, trim: true },
       serviceChargePercentage: { type: Number, default: 0 },
       currency: { type: String, default: "USD" },
       loyaltyEnabled: { type: Boolean, default: false },

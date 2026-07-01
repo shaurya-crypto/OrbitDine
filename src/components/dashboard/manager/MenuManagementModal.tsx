@@ -165,9 +165,9 @@ export function MenuManagementModal({ restaurantId, onClose }: MenuManagementMod
                   <input required type="text" value={itemName} onChange={e => setItemName(e.target.value)} placeholder="Item Name" className="w-full px-4 py-2 rounded-lg border border-neutral-200" />
                   <input required type="number" step="0.01" value={itemPrice} onChange={e => setItemPrice(e.target.value)} placeholder="Price" className="w-full px-4 py-2 rounded-lg border border-neutral-200" />
                   
-                  <label className="flex items-center gap-2 text-sm font-medium">
-                    <input type="checkbox" checked={veg} onChange={e => setVeg(e.target.checked)} className="w-4 h-4 accent-neutral-900" />
-                    Vegetarian
+                  <label className="flex items-center gap-2 cursor-pointer mt-1">
+                    <input type="checkbox" checked={veg} onChange={e => setVeg(e.target.checked)} className="w-4 h-4 shrink-0 accent-neutral-900" />
+                    <span className="text-sm font-medium text-neutral-700">Vegetarian Item</span>
                   </label>
                   
                   <input type="text" value={ingredients} onChange={e => setIngredients(e.target.value)} placeholder="Ingredients (comma separated)" className="w-full px-4 py-2 rounded-lg border border-neutral-200 text-sm" />

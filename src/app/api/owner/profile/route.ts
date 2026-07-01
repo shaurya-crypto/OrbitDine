@@ -24,7 +24,7 @@ export async function PATCH(req: NextRequest) {
       restaurantId, name, slug, description, bannerImage, logo, gallery, socialLinks, 
       workingHours, cuisineType, featuredItems, bestSellers, chefRecommendations, 
       todaySpecials, trendingItems, promotionBanner, promotionText, seoMetadata,
-      address, city, state, pinCode, country, latitude, longitude
+      address, city, state, pinCode, country, latitude, longitude, settings
     } = body;
 
     let restaurant;
@@ -84,6 +84,14 @@ export async function PATCH(req: NextRequest) {
         type: "Point",
         coordinates: [longitude, latitude]
       };
+    }
+    
+    // Settings (Taxes / GST)
+    if (settings) {
+      if (!restaurant.settings) restaurant.settings = {} as any;
+      if (settings.cgstPercentage !== undefined) restaurant.settings.cgstPercentage = settings.cgstPercentage;
+      if (settings.sgstPercentage !== undefined) restaurant.settings.sgstPercentage = settings.sgstPercentage;
+      if (settings.gstin !== undefined) restaurant.settings.gstin = settings.gstin;
     }
 
     // Growth references

@@ -1,16 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { FileDown, Download, CheckCircle2, ChevronRight, FileJson, FileSpreadsheet, Loader2, HardDriveDownload } from "lucide-react";
+import { FileJson, FileSpreadsheet, Loader2, HardDriveDownload } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
+import { useToast } from "@/components/ui/ToastProvider";
 
 export default function OwnerExportsPage() {
   const { restaurantId } = useAuthStore();
+  const toast = useToast();
   const [exportingType, setExportingType] = useState<string | null>(null);
 
   const handleExport = (type: string, format: "csv" | "json") => {
     if (!restaurantId) {
-      alert("Restaurant ID not found. Please log in again.");
+      toast.error("Restaurant ID not found. Please log in again.");
       return;
     }
     setExportingType(`${type}-${format}`);

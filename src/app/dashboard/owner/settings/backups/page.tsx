@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Database, Download, RefreshCw, AlertTriangle, CheckCircle2, Copy, FileJson, Clock, Loader2, Trash2, ShieldCheck, PlayCircle, History } from "lucide-react";
 import { useConfirm } from "@/components/ui/ConfirmProvider";
+import { useToast } from "@/components/ui/ToastProvider";
 
 interface BackupJob {
   _id: string;
@@ -15,6 +16,7 @@ interface BackupJob {
 
 export default function OwnerBackupCenter() {
   const { confirm } = useConfirm();
+  const toast = useToast();
   const [jobs, setJobs] = useState<BackupJob[]>([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -51,10 +53,10 @@ export default function OwnerBackupCenter() {
         fetchHistory();
       } else {
         const data = await res.json();
-        alert(`Error: ${data.error}`);
+        toast.error(`Error: ${data.error}`);
       }
     } catch (e) {
-      alert("Failed to generate backup");
+      toast.error("Failed to generate backup");
     } finally {
       setGenerating(false);
     }
@@ -77,12 +79,12 @@ export default function OwnerBackupCenter() {
       if (res.ok) {
         setRestoreJobId(data.jobId);
         setShowRestoreModal(null);
-        alert("Restore initiated! A pre-restore emergency backup is being created, followed by the data restoration.");
+        toast.success("Restore initiated! A pre-restore emergency backup is being created, followed by the data restoration.");
       } else {
-        alert(`Error: ${data.error}`);
+        toast.error(`Error: ${data.error}`);
       }
     } catch (e) {
-      alert("Failed to initiate restore");
+      toast.error("Failed to initiate restore");
     } finally {
       setRestoring(false);
       setRestoreConfirmText("");
@@ -103,10 +105,10 @@ export default function OwnerBackupCenter() {
       if (res.ok) {
         fetchHistory();
       } else {
-        alert("Failed to delete backup");
+        toast.error("Failed to delete backup");
       }
     } catch (e) {
-      alert("Failed to delete backup");
+      toast.error("Failed to delete backup");
     }
   };
 

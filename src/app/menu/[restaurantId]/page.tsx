@@ -52,24 +52,6 @@ export default function MenuPage() {
   const { data: cartData, addToCart } = useCart(sessionId);
   const toast = useToast();
 
-  const handleFeaturedAddToCart = async (item: any) => {
-    if (!sessionId) {
-      toast.error("Please scan a table QR code to order");
-      return;
-    }
-    const cartItem = cartData?.cart?.find((ci: any) => ci.menuItemId === item.id);
-    if (cartItem) {
-      toast.success("Item already in cart. Use the menu to add more.");
-      return;
-    }
-    await addToCart({
-      sessionId,
-      menuItemId: item.id,
-      quantity: 1,
-    });
-    toast.success(`Added ${item.name} to cart!`);
-  };
-
   // Filter items based on search and active category
   const filteredMenu = useMemo(() => {
     if (!data?.menu) return [];
@@ -150,28 +132,28 @@ export default function MenuPage() {
             items={ltos} 
             badgeText="LTO" 
             badgeColor="bg-red-500" 
-            onAddToCart={handleFeaturedAddToCart}
+            restaurantId={restaurantId}
           />
           <FeaturedCarousel 
             title="Chef Specials 👨‍🍳" 
             items={chefSpecials} 
             badgeText="Special" 
             badgeColor="bg-purple-500" 
-            onAddToCart={handleFeaturedAddToCart}
+            restaurantId={restaurantId}
           />
           <FeaturedCarousel 
             title="Best Sellers 🏆" 
             items={bestsellers} 
             badgeText="Bestseller" 
             badgeColor="bg-orange-500" 
-            onAddToCart={handleFeaturedAddToCart}
+            restaurantId={restaurantId}
           />
           <FeaturedCarousel 
             title="Today's Popular Items 🔥" 
             items={newArrivals}
             badgeText="Popular" 
             badgeColor="bg-blue-500" 
-            onAddToCart={handleFeaturedAddToCart}
+            restaurantId={restaurantId}
           />
         </div>
       )}

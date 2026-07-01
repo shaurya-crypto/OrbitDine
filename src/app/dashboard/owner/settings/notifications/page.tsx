@@ -157,7 +157,7 @@ export default function NotificationSettingsPage() {
                               type="checkbox" 
                               checked={isChecked}
                               onChange={() => handleToggleRole(type.key, role)}
-                              className="w-5 h-5 rounded border-border text-accent focus:ring-accent bg-base"
+                              className="w-5 h-5 shrink-0 rounded border-border text-accent focus:ring-accent bg-base"
                             />
                           </label>
                         </td>

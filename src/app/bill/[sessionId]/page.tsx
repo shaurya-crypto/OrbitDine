@@ -211,57 +211,130 @@ export default function BillPage() {
   }
 
   return (
-    <main className="min-h-screen bg-neutral-50 flex flex-col max-w-md mx-auto relative pb-32">
-      <div className="bg-neutral-900 text-white px-6 py-12 text-center rounded-b-[40px] shadow-sm mb-6">
-        <Receipt size={40} className="mx-auto mb-4 opacity-80" />
-        <h1 className="text-3xl font-serif mb-1">Your Bill</h1>
-        <p className="text-white/60 font-medium tracking-widest text-sm uppercase">{bill.billNumber}</p>
-      </div>
+    <main className="min-h-screen bg-neutral-100 flex flex-col items-center py-10 px-4 relative pb-32 font-mono selection:bg-neutral-300">
+      
+      {/* Thermal Receipt Container */}
+      <div className="w-full max-w-sm bg-white shadow-2xl relative">
+        {/* Jagged top edge */}
+        <div className="absolute top-0 left-0 right-0 h-3 bg-repeat-x z-10" style={{ backgroundImage: "linear-gradient(-45deg, transparent 33.33%, #fff 33.33%, #fff 66.66%, transparent 66.66%), linear-gradient(45deg, transparent 33.33%, #fff 33.33%, #fff 66.66%, transparent 66.66%)", backgroundSize: "8px 16px" }}></div>
+        
+        <div className="pt-8 pb-6 px-6 relative z-0">
+          {/* Header */}
+          <div className="text-center mb-6 border-b-2 border-dashed border-neutral-300 pb-4">
+            <h1 className="text-2xl font-bold uppercase tracking-widest text-neutral-900 mb-1">{bill.restaurant?.name || "OrbitDine"}</h1>
+            <p className="text-xs text-neutral-500 uppercase">{bill.restaurant?.address || "Restaurant Address"}</p>
+            {bill.restaurant?.phone && <p className="text-xs text-neutral-500 uppercase">Ph: {bill.restaurant.phone}</p>}
+            {bill.restaurant?.gstin && <p className="text-xs text-neutral-500 uppercase mt-1">GSTIN: {bill.restaurant.gstin}</p>}
+          </div>
 
-      <div className="px-4">
-        <div className="bg-white p-6 rounded-3xl shadow-sm border border-neutral-100">
-          <div className="space-y-4 mb-6">
+          {/* Meta Info */}
+          <div className="text-xs text-neutral-700 mb-4 space-y-1 border-b-2 border-dashed border-neutral-300 pb-4">
+            <div className="flex justify-between">
+              <span>Date:</span>
+              <span>{new Date(bill.createdAt).toLocaleDateString()} {new Date(bill.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Bill No:</span>
+              <span className="font-semibold">{bill.billNumber}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Table:</span>
+              <span className="font-semibold">{bill.tableNumber || "N/A"}</span>
+            </div>
+            {bill.customerName && (
+              <div className="flex justify-between">
+                <span>Customer:</span>
+                <span className="font-semibold">{bill.customerName}</span>
+              </div>
+            )}
+            {bill.paymentMethod && (
+              <div className="flex justify-between">
+                <span>Mode:</span>
+                <span className="font-semibold uppercase">{bill.paymentMethod}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Items */}
+          <div className="space-y-3 mb-4">
+            <div className="flex justify-between text-xs font-bold uppercase text-neutral-900 border-b border-neutral-300 pb-1">
+              <span className="w-1/2">Item</span>
+              <span className="w-1/4 text-center">Qty</span>
+              <span className="w-1/4 text-right">Price</span>
+            </div>
             {bill.itemsSnapshot.map((item: any, idx: number) => (
-              <div key={idx} className="flex justify-between items-start">
-                <div>
-                  <span className="font-medium text-neutral-900">{item.quantity}x {item.name}</span>
+              <div key={idx} className="flex justify-between items-start text-xs text-neutral-800">
+                <div className="w-1/2 pr-2">
+                  <span className="block font-medium">{item.name}</span>
                   {item.addons?.map((addon: any, i: number) => (
-                    <div key={i} className="text-xs text-neutral-400 pl-4">+ {addon.name}</div>
+                    <div key={i} className="text-[10px] text-neutral-500">+ {addon.name}</div>
                   ))}
                 </div>
-                <span className="text-neutral-900">₹{item.itemTotal.toFixed(2)}</span>
+                <span className="w-1/4 text-center">{item.quantity}</span>
+                <span className="w-1/4 text-right">₹{item.itemTotal.toFixed(2)}</span>
               </div>
             ))}
           </div>
 
-          <div className="border-t border-neutral-100 border-dashed pt-4 space-y-3">
-            <div className="flex justify-between text-sm text-neutral-500">
+          {/* Totals */}
+          <div className="border-t-2 border-dashed border-neutral-300 pt-3 space-y-1.5 mb-6">
+            <div className="flex justify-between text-xs text-neutral-700">
               <span>Subtotal</span>
-              <span className="font-medium text-neutral-900">₹{bill.subtotal.toFixed(2)}</span>
+              <span>₹{bill.subtotal.toFixed(2)}</span>
             </div>
-            <div className="flex justify-between text-sm text-neutral-500">
-              <span>Tax</span>
-              <span className="font-medium text-neutral-900">₹{bill.tax.toFixed(2)}</span>
-            </div>
+            
+            {(bill.cgst > 0 || bill.sgst > 0) ? (
+              <>
+                {bill.cgst > 0 && (
+                  <div className="flex justify-between text-xs text-neutral-700">
+                    <span>CGST</span>
+                    <span>₹{bill.cgst.toFixed(2)}</span>
+                  </div>
+                )}
+                {bill.sgst > 0 && (
+                  <div className="flex justify-between text-xs text-neutral-700">
+                    <span>SGST</span>
+                    <span>₹{bill.sgst.toFixed(2)}</span>
+                  </div>
+                )}
+              </>
+            ) : (
+              bill.tax > 0 && (
+                <div className="flex justify-between text-xs text-neutral-700">
+                  <span>Tax</span>
+                  <span>₹{bill.tax.toFixed(2)}</span>
+                </div>
+              )
+            )}
+
             {bill.serviceCharge > 0 && (
-              <div className="flex justify-between text-sm text-neutral-500">
+              <div className="flex justify-between text-xs text-neutral-700">
                 <span>Service Charge</span>
-                <span className="font-medium text-neutral-900">₹{bill.serviceCharge.toFixed(2)}</span>
+                <span>₹{bill.serviceCharge.toFixed(2)}</span>
               </div>
             )}
             {bill.totalDiscount > 0 && (
-              <div className="flex justify-between text-sm text-green-600">
-                <span>Discounts</span>
-                <span className="font-medium">-${bill.totalDiscount.toFixed(2)}</span>
+              <div className="flex justify-between text-xs text-neutral-900 font-semibold">
+                <span>Discount</span>
+                <span>-₹{bill.totalDiscount.toFixed(2)}</span>
               </div>
             )}
+            
+            <div className="border-t border-neutral-300 mt-2 pt-2 flex justify-between items-center">
+              <span className="font-bold text-sm uppercase">Total</span>
+              <span className="font-bold text-lg text-neutral-900">₹{bill.grandTotal.toFixed(2)}</span>
+            </div>
           </div>
 
-          <div className="border-t border-neutral-900 pt-4 flex justify-between items-end mt-4">
-            <span className="font-medium text-neutral-900">Total to Pay</span>
-            <span className="font-serif text-3xl tracking-tight text-neutral-900">₹{bill.grandTotal.toFixed(2)}</span>
+          {/* Footer message */}
+          <div className="text-center text-xs text-neutral-500 italic mt-8 border-t border-dashed border-neutral-300 pt-4">
+            <p>Thank you for dining with us!</p>
+            <p>Please visit again.</p>
           </div>
         </div>
+        
+        {/* Jagged bottom edge */}
+        <div className="absolute bottom-0 left-0 right-0 h-3 bg-repeat-x z-10 rotate-180" style={{ backgroundImage: "linear-gradient(-45deg, transparent 33.33%, #fff 33.33%, #fff 66.66%, transparent 66.66%), linear-gradient(45deg, transparent 33.33%, #fff 33.33%, #fff 66.66%, transparent 66.66%)", backgroundSize: "8px 16px" }}></div>
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-neutral-50 via-neutral-50 to-transparent pt-12 pb-safe z-40">

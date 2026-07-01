@@ -4,6 +4,8 @@ import { PricingSection } from "@/components/landing/PricingSection";
 import { FAQSection } from "@/components/landing/FAQSection";
 import { Footer } from "@/components/shared/Footer";
 import { SchemaMarkup } from "@/components/seo/SchemaMarkup";
+import connectToDatabase from "@/lib/mongodb/db";
+import Subscription from "@/models/Subscription";
 
 export const metadata: Metadata = {
   title: "OrbitDine Pricing | Transparent Plans for Restaurants",
@@ -11,7 +13,23 @@ export const metadata: Metadata = {
   alternates: { canonical: "/pricing" },
 };
 
-export default function PricingPage() {
+// Revalidate every 60 seconds or make it dynamic
+export const revalidate = 60; 
+
+async function getFoundingPartnerSpots() {
+  try {
+    await connectToDatabase();
+    const count = await Subscription.countDocuments({ plan: "FOUNDING_PARTNER" });
+    return Math.max(0, 10 - count);
+  } catch (e) {
+    console.error("Failed to fetch founding partner spots", e);
+    return 10; // Fallback
+  }
+}
+
+export default async function PricingPage() {
+  const remainingSpots = await getFoundingPartnerSpots();
+
   const faqSchema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -36,11 +54,11 @@ export default function PricingPage() {
   };
 
   return (
-    <main className="min-h-screen bg-base relative">
+    <main className="min-h-screen bg-zinc-950 relative selection:bg-accent/30">
       <SchemaMarkup schema={faqSchema} />
       <Navbar />
       <div className="pt-24">
-        <PricingSection />
+        <PricingSection remainingSpots={remainingSpots} />
         <FAQSection />
       </div>
       <Footer />

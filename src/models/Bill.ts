@@ -21,7 +21,10 @@ export interface IBill extends Document {
     amount: number;
   }>;
   totalDiscount: number;
-  tax: number;
+  tax: number; // Keep for legacy
+  cgst: number;
+  sgst: number;
+  gstin?: string;
   serviceCharge: number;
   grandTotal: number;
   status: "unpaid" | "paid" | "void";
@@ -87,7 +90,10 @@ const BillSchema = new Schema<IBill>(
       },
     ],
     totalDiscount: { type: Number, default: 0 },
-    tax: { type: Number, required: true },
+    tax: { type: Number, required: true }, // Legacy
+    cgst: { type: Number, default: 0 },
+    sgst: { type: Number, default: 0 },
+    gstin: { type: String },
     serviceCharge: { type: Number, default: 0 },
     grandTotal: { type: Number, required: true },
     status: {

@@ -71,7 +71,15 @@ export default function OnboardingPage() {
       });
 
       if (!res.ok) {
-        throw new Error("Failed to generate restaurant");
+        let errorMessage = "Failed to generate restaurant";
+        try {
+          const errorData = await res.json();
+          errorMessage = errorData.message || errorData.error || errorMessage;
+          if (errorData.details) {
+            errorMessage += " - " + JSON.stringify(errorData.details);
+          }
+        } catch (e) {}
+        throw new Error(errorMessage);
       }
       
       const responseData = await res.json();
@@ -91,10 +99,10 @@ export default function OnboardingPage() {
       setTimeout(() => {
         router.push("/dashboard/owner");
       }, 3000);
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
       setIsGenerating(false);
-      toast.error("Error generating restaurant. Please try again.");
+      toast.error(error.message || "Error generating restaurant. Please try again.");
       setStep(3);
     }
   };

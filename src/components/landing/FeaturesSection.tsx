@@ -197,6 +197,48 @@ export function FeaturesSection({ title }: FeaturesSectionProps = {}) {
             </GlassPanel>
           </div>
 
+          {/* Row 3: Left Text, Right Visual (Surge Pricing) */}
+          <div className="feature-row flex flex-col lg:flex-row items-center gap-12 lg:gap-24 perspective-[1000px]">
+            <div className="text-side w-full lg:w-1/2">
+              <TrendingUp className="w-12 h-12 text-accent mb-8" />
+              <h3 className="text-4xl md:text-5xl font-serif text-text-primary mb-6">
+                Dynamic Surge Pricing.
+              </h3>
+              <p className="text-lg text-text-secondary max-w-lg mb-8">
+                Maximize revenue during peak hours. Schedule temporary price hikes for high-demand items during weekends or holidays, and watch the system revert them back automatically.
+              </p>
+              <ul className="space-y-4">
+                {["Automated price schedules", "Live updates on customer menus", "Original price strike-throughs"].map((item, i) => (
+                  <li key={i} className="flex items-center text-text-primary font-medium">
+                    <div className="w-1.5 h-1.5 rounded-full bg-accent mr-3" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <GlassPanel interactive={false} className="visual-side w-full lg:w-1/2 h-[400px] relative rounded-3xl overflow-hidden flex flex-col items-center justify-center bg-zinc-900/50">
+              <div className="absolute inset-0 bg-red-500/10 blur-3xl rounded-3xl" />
+              <div className="w-3/4 bg-surface border border-border rounded-2xl p-6 shadow-2xl relative z-10 flex flex-col gap-4">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h4 className="text-xl font-bold text-white mb-1">Truffle Fries</h4>
+                    <span className="text-xs font-bold uppercase tracking-wider text-red-400 bg-red-500/10 px-2 py-1 rounded">🌶️ Spicy</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-xl font-bold text-white block">₹349.00</span>
+                    <span className="text-sm text-zinc-500 line-through">₹299.00</span>
+                  </div>
+                </div>
+                <div className="bg-red-500/20 border border-red-500/30 rounded-lg p-3 mt-2 flex items-center justify-between">
+                  <span className="text-xs text-red-400 font-medium flex items-center gap-2">
+                    <TrendingUp size={14} /> Surge Active
+                  </span>
+                  <span className="text-xs font-mono text-zinc-400">Ends 10:00 PM</span>
+                </div>
+              </div>
+            </GlassPanel>
+          </div>
+
         </div>
       </div>
     </section>

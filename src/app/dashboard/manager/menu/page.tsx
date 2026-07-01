@@ -577,31 +577,31 @@ export default function MenuManagementPage() {
 
                     <div className="flex flex-wrap gap-4 pt-2">
                       <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" checked={formData.veg} onChange={e => setFormData({...formData, veg: e.target.checked})} className="w-4 h-4 rounded border-border bg-base text-green-500 focus:ring-green-500/50" />
+                        <input type="checkbox" checked={formData.veg} onChange={e => setFormData({...formData, veg: e.target.checked})} className="w-4 h-4 shrink-0 rounded border-border bg-base text-green-500 focus:ring-green-500/50" />
                         <span className="text-sm text-text-secondary flex items-center gap-2">Vegetarian <div className="w-2 h-2 rounded-full bg-green-500"></div></span>
                       </label>
                       <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" checked={formData.available} onChange={e => setFormData({...formData, available: e.target.checked})} className="w-4 h-4 rounded border-border bg-base text-accent focus:ring-accent/50" />
+                        <input type="checkbox" checked={formData.available} onChange={e => setFormData({...formData, available: e.target.checked})} className="w-4 h-4 shrink-0 rounded border-border bg-base text-accent focus:ring-accent/50" />
                         <span className="text-sm text-text-secondary">Available</span>
                       </label>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 border-t border-border">
                       <label className="flex flex-col gap-1 cursor-pointer">
-                        <span className="text-xs font-medium text-text-secondary">Best Seller 🏆</span>
-                        <input type="checkbox" checked={formData.isBestseller} onChange={e => setFormData({...formData, isBestseller: e.target.checked})} className="w-4 h-4 rounded border-border bg-base text-orange-500 focus:ring-orange-500/50" />
+                        <span className="text-xs font-medium text-text-secondary">Best Seller</span>
+                        <input type="checkbox" checked={formData.isBestseller} onChange={e => setFormData({...formData, isBestseller: e.target.checked})} className="w-4 h-4 shrink-0 rounded border-border bg-base text-orange-500 focus:ring-orange-500/50" />
                       </label>
                       <label className="flex flex-col gap-1 cursor-pointer">
-                        <span className="text-xs font-medium text-text-secondary">Chef Special 👨‍🍳</span>
-                        <input type="checkbox" checked={formData.chefSpecial} onChange={e => setFormData({...formData, chefSpecial: e.target.checked})} className="w-4 h-4 rounded border-border bg-base text-purple-500 focus:ring-purple-500/50" />
+                        <span className="text-xs font-medium text-text-secondary">Chef Special</span>
+                        <input type="checkbox" checked={formData.chefSpecial} onChange={e => setFormData({...formData, chefSpecial: e.target.checked})} className="w-4 h-4 shrink-0 rounded border-border bg-base text-purple-500 focus:ring-purple-500/50" />
                       </label>
                       <label className="flex flex-col gap-1 cursor-pointer">
-                        <span className="text-xs font-medium text-text-secondary">Popular 🔥</span>
-                        <input type="checkbox" checked={formData.isNewArrival} onChange={e => setFormData({...formData, isNewArrival: e.target.checked})} className="w-4 h-4 rounded border-border bg-base text-blue-500 focus:ring-blue-500/50" />
+                        <span className="text-xs font-medium text-text-secondary">Popular</span>
+                        <input type="checkbox" checked={formData.isNewArrival} onChange={e => setFormData({...formData, isNewArrival: e.target.checked})} className="w-4 h-4 shrink-0 rounded border-border bg-base text-blue-500 focus:ring-blue-500/50" />
                       </label>
                       <label className="flex flex-col gap-1 cursor-pointer">
-                        <span className="text-xs font-medium text-text-secondary">LTO ⏳</span>
-                        <input type="checkbox" checked={formData.limitedTimeOffer} onChange={e => setFormData({...formData, limitedTimeOffer: e.target.checked})} className="w-4 h-4 rounded border-border bg-base text-red-500 focus:ring-red-500/50" />
+                        <span className="text-xs font-medium text-text-secondary">LTO</span>
+                        <input type="checkbox" checked={formData.limitedTimeOffer} onChange={e => setFormData({...formData, limitedTimeOffer: e.target.checked})} className="w-4 h-4 shrink-0 rounded border-border bg-base text-red-500 focus:ring-red-500/50" />
                       </label>
                     </div>
 
@@ -646,7 +646,7 @@ export default function MenuManagementPage() {
                           <span className="text-red-500">📈</span> Surge Pricing / Scheduled Hike
                         </h3>
                         <label className="flex items-center gap-2 cursor-pointer">
-                          <input type="checkbox" checked={formData.priceHikeActive} onChange={e => setFormData({...formData, priceHikeActive: e.target.checked})} className="w-4 h-4 rounded border-border bg-base text-red-500 focus:ring-red-500/50" />
+                          <input type="checkbox" checked={formData.priceHikeActive} onChange={e => setFormData({...formData, priceHikeActive: e.target.checked})} className="w-4 h-4 shrink-0 rounded border-border bg-base text-red-500 focus:ring-red-500/50" />
                           <span className="text-xs text-text-secondary">Enable</span>
                         </label>
                       </div>
