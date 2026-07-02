@@ -5,6 +5,7 @@ import Restaurant from "@/models/Restaurant";
 import ReviewModel from "@/models/Review";
 import { verifyAccessToken } from "@/lib/auth/jwt";
 import { AIFactory } from "@/lib/ai/AIFactory";
+import { dispatchAnalytics } from "@/lib/analytics/dispatchAnalytics";
 
 export async function POST(req: NextRequest) {
   return withIdempotency(req, async () => {
@@ -81,6 +82,13 @@ export async function POST(req: NextRequest) {
         }
       }, 0);
     }
+    
+    // Dispatch Analytics
+    dispatchAnalytics("review_submitted", {
+      restaurantId,
+      userId: customerId,
+      rating,
+    }).catch(err => console.error("Analytics Error", err));
     
     return NextResponse.json({ message: "Rating submitted successfully" }, { status: 200 });
     } catch (error) {

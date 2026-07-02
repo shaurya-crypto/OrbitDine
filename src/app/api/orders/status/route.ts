@@ -5,6 +5,8 @@ import mongoose from "mongoose";
 import dbConnect from "@/lib/mongodb/db";
 import OrderModel from "@/models/Order";
 import { eventBus } from "@/lib/services/eventBus";
+import { dispatchAnalytics } from "@/lib/analytics/dispatchAnalytics";
+import OrderSessionModel from "@/models/OrderSession";
 
 const updateStatusSchema = z.object({
   orderId: z.string().refine((val) => mongoose.Types.ObjectId.isValid(val), { message: "Invalid orderId" }),
@@ -50,6 +52,15 @@ export async function PATCH(req: NextRequest) {
     }
 
     await order.save();
+
+    if (status === "served") {
+      const orderSession = await OrderSessionModel.findById(order.sessionId);
+      dispatchAnalytics("order_served", {
+        userId: orderSession?.userId?.toString(),
+        restaurantId: order.restaurantId.toString(),
+        orderId: order._id.toString()
+      }).catch(err => console.error("Analytics Error", err));
+    }
 
     const now = new Date();
 

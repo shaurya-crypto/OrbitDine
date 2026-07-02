@@ -9,7 +9,8 @@ import Order from "@/models/Order";
 import Bill from "@/models/Bill";
 import { verifyAccessToken } from "@/lib/auth/jwt";
 import { processSecurityPipeline } from "@/lib/security/pipeline";
-import { CustomerRecommendationEngine } from "@/lib/bi/CustomerRecommendationEngine";
+import CustomerDashboardCache from "@/models/CustomerDashboardCache";
+import RecommendationCache from "@/models/RecommendationCache";
 
 export async function GET(req: NextRequest) {
   try {
@@ -64,61 +65,12 @@ export async function GET(req: NextRequest) {
       .skip(skip)
       .limit(limit);
 
-    // ═══ DYNAMIC ANALYTICS ═══
-    const allSessions = await OrderSession.find({ userId: user._id, status: "completed" }).lean();
-    const restaurantsVisited = new Set(allSessions.map((s: any) => s.restaurantId?.toString()).filter(Boolean)).size;
-
-    // ═══ MONTHLY SPENDING (for chart) ═══
-    const allSessionIds = allSessions.map(s => s._id);
-    const allBills = await Bill.find({ sessionId: { $in: allSessionIds } }).lean();
+    // ═══ FAST DASHBOARD READ ═══
+    const cache = await CustomerDashboardCache.findOne({ userId: user._id }).lean();
+    const recommendationDoc = await RecommendationCache.findOne({ userId: user._id }).lean();
     
-    const monthlySpending: Record<string, number> = {};
-    allBills.forEach((b: any) => {
-      const month = new Date(b.createdAt).toISOString().slice(0, 7); // YYYY-MM
-      monthlySpending[month] = (monthlySpending[month] || 0) + (b.grandTotal || 0);
-    });
+    const recommendations = recommendationDoc ? recommendationDoc.recommendations : [];
 
-    const monthlySpendingChart = Object.entries(monthlySpending)
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .slice(-12) // Last 12 months
-      .map(([month, amount]) => ({ month, amount: parseFloat(amount.toFixed(2)) }));
-
-    // ═══ FAVORITE HOUR (for chart) ═══
-    const hourCounts: number[] = new Array(24).fill(0);
-    allSessions.forEach(s => {
-      const hour = new Date(s.createdAt).getHours();
-      hourCounts[hour]++;
-    });
-    const favoriteHoursChart = hourCounts.map((count, hour) => ({ hour: `${hour}:00`, orders: count }));
-
-    // ═══ FAVORITE RESTAURANT ═══
-    const restCounts: Record<string, number> = {};
-    allSessions.forEach((s: any) => {
-      const restId = s.restaurantId?.toString();
-      if (restId) restCounts[restId] = (restCounts[restId] || 0) + 1;
-    });
-    const topRestId = Object.entries(restCounts).sort((a, b) => b[1] - a[1])[0]?.[0];
-    let favoriteRestaurant = null;
-    if (topRestId) {
-      const rest = await Restaurant.findById(topRestId, "name bannerImage").lean();
-      if (rest) favoriteRestaurant = { ...(rest as any), visits: restCounts[topRestId] };
-    }
-
-    // ═══ FAVORITE ITEM ═══
-    const allOrders = await Order.find({ sessionId: { $in: allSessionIds }, status: { $ne: "cancelled" } }).lean();
-    const itemCounts: Record<string, { count: number; name: string }> = {};
-    allOrders.forEach(o => {
-      o.items?.forEach((item: any) => {
-        const name = item.name;
-        if (name) {
-          if (!itemCounts[name]) itemCounts[name] = { count: 0, name };
-          itemCounts[name].count += item.quantity || 1;
-        }
-      });
-    });
-    const favoriteItem = Object.values(itemCounts).sort((a, b) => b.count - a.count)[0] || null;
-
-    // ═══ LOYALTY PROGRESS ═══
     const tierThresholds = { bronze: 500, silver: 2000, gold: 5000, platinum: Infinity };
     const currentTier = user.rewardTier || "bronze";
     const currentPoints = user.loyaltyPoints || 0;
@@ -126,14 +78,6 @@ export async function GET(req: NextRequest) {
     const loyaltyProgress = nextThreshold !== Infinity
       ? Math.min(100, Math.round((currentPoints / nextThreshold) * 100))
       : 100;
-
-    // ═══ RECOMMENDATIONS (Data-Driven) ═══
-    let recommendations: any[] = [];
-    try {
-      recommendations = await CustomerRecommendationEngine.generateForCustomer(decoded.userId);
-    } catch (e) {
-      console.error("Recommendation engine error:", e);
-    }
 
     // ═══ ACHIEVEMENT DEFINITIONS ═══
     const allAchievements = [
@@ -162,16 +106,16 @@ export async function GET(req: NextRequest) {
           email: user.email,
           phoneNumber: user.phoneNumber || "",
           profileImage: user.profileImage || "",
-          totalSpent: user.totalSpent || 0,
-          totalOrders: user.totalOrders || 0,
-          averageOrderValue: user.averageOrderValue || 0,
+          totalSpent: cache?.totalSpent || user.totalSpent || 0,
+          totalOrders: cache?.totalOrders || user.totalOrders || 0,
+          averageOrderValue: cache?.averageOrderValue || user.averageOrderValue || 0,
           lastOrderDate: user.lastOrderDate || null,
           visitFrequency: user.visitFrequency || 0,
           loyaltyPoints: currentPoints,
           rewardTier: currentTier,
-          customerSegment: user.customerSegment || "new_customer",
-          lifetimeValue: user.lifetimeValue || 0,
-          restaurantsVisited,
+          customerSegment: cache?.customerSegment || user.customerSegment || "new_customer",
+          lifetimeValue: cache?.lifetimeValue || user.lifetimeValue || 0,
+          restaurantsVisited: user.achievements?.includes('food_explorer') ? '5+' : '1+',
           locationEnabled: user.locationEnabled || false,
           defaultCity: user.defaultCity || "",
         },
@@ -208,11 +152,10 @@ export async function GET(req: NextRequest) {
         savedRestaurants: user.savedRestaurants || [],
         favoriteItems: user.favoriteItems || [],
         recentReviews: reviews,
-        // New data-driven fields
-        monthlySpendingChart,
-        favoriteHoursChart,
-        favoriteRestaurant,
-        favoriteItem,
+        monthlySpendingChart: cache?.monthlySpendingChart || [],
+        favoriteHoursChart: cache?.favoriteHoursChart || [],
+        favoriteRestaurant: cache?.preferredRestaurant || null,
+        favoriteItem: cache?.favoriteItem || null,
         loyaltyProgress: {
           currentPoints,
           currentTier,

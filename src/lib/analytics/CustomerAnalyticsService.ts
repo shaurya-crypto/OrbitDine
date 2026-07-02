@@ -6,8 +6,7 @@ import Order from "@/models/Order";
 import mongoose from "mongoose";
 
 /**
- * UserSyncService — Recalculates ALL customer metrics from source-of-truth (orders/bills).
- * Called after every session close. Never uses incremental counters — always re-aggregates.
+ * CustomerAnalyticsService — Recalculates customer metrics from source-of-truth.
  */
 
 // Achievement definitions
@@ -71,7 +70,8 @@ function calculateChurnRisk(daysSinceLastOrder: number, visitFrequency: number):
   return Math.min(100, Math.max(0, risk));
 }
 
-export async function syncAfterSessionClose(userId: string | mongoose.Types.ObjectId) {
+export class CustomerAnalyticsService {
+  static async sync(userId: string | mongoose.Types.ObjectId) {
   await connectToDatabase();
 
   const userObjId = new mongoose.Types.ObjectId(userId.toString());
@@ -174,5 +174,5 @@ export async function syncAfterSessionClose(userId: string | mongoose.Types.Obje
     },
   });
 
-  return stats;
+  }
 }

@@ -5,6 +5,7 @@ import dbConnect from "@/lib/mongodb/db";
 import OrderModel from "@/models/Order";
 import OrderSessionModel from "@/models/OrderSession";
 import { eventBus } from "@/lib/services/eventBus";
+import { dispatchAnalytics } from "@/lib/analytics/dispatchAnalytics";
 
 const cancelSchema = z.object({
   orderId: z.string().refine((val) => mongoose.Types.ObjectId.isValid(val), { message: "Invalid orderId" }),
@@ -104,6 +105,14 @@ export async function POST(req: Request) {
 
     await dbSession.commitTransaction();
     dbSession.endSession();
+
+    // Dispatch analytics for cancellation
+    const orderSession = await OrderSessionModel.findById(order.sessionId);
+    dispatchAnalytics("order_cancelled", {
+      userId: orderSession?.userId?.toString(),
+      restaurantId: order.restaurantId.toString(),
+      orderId: order._id.toString()
+    }).catch(err => console.error("Analytics Error", err));
 
     const now = new Date();
 

@@ -6,7 +6,7 @@ import TableModel from "@/models/Table";
 import OrderSessionModel from "@/models/OrderSession";
 import { eventBus } from "@/lib/services/eventBus";
 import { pusherServer } from "@/lib/pusher/server";
-import { syncAfterSessionClose } from "@/lib/services/UserSyncService";
+import { dispatchAnalytics } from "@/lib/analytics/dispatchAnalytics";
 import AnalyticsEvent from "@/models/AnalyticsEvent";
 
 const closeSchema = z.object({
@@ -76,9 +76,11 @@ export async function POST(req: Request) {
 
       // 5. Sync ALL user statistics from source-of-truth (outside transaction, idempotent)
       if (orderSession.userId) {
-        syncAfterSessionClose(orderSession.userId).catch(err => {
-          console.error("UserSyncService error (non-blocking):", err);
-        });
+        try {
+          await dispatchAnalytics("order_served", { userId: orderSession.userId, restaurantId: orderSession.restaurantId });
+        } catch (err) {
+          console.error("dispatchAnalytics error (non-blocking):", err);
+        }
 
         // Track analytics event
         AnalyticsEvent.create({

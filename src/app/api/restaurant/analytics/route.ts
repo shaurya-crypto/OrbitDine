@@ -11,6 +11,7 @@ import User from "@/models/User";
 import CustomerCohort from "@/models/CustomerCohort";
 import ForecastMetric from "@/models/ForecastMetric";
 import { verifyAccessToken } from "@/lib/auth/jwt";
+import RestaurantDashboardCache from "@/models/RestaurantDashboardCache";
 import { calculateRestaurantHealth } from "@/lib/bi/RestaurantHealthService";
 import { MenuIntelligenceService } from "@/lib/bi/MenuIntelligenceService";
 import { AIFactory } from "@/lib/ai/AIFactory";
@@ -84,6 +85,28 @@ export async function GET(req: NextRequest) {
 
     // --- SUMMARY SECTION (For the Main Dashboard) ---
     if (section === "summary") {
+      const cache = await RestaurantDashboardCache.findOne({ restaurantId: restaurantObjId }).lean();
+      
+      if (cache) {
+        return NextResponse.json({
+          revenueToday: cache.revenueToday,
+          totalOrdersToday: cache.totalOrdersToday,
+          activeTables: cache.activeTables,
+          pendingOrders: cache.pendingOrders,
+          averageRating: cache.averageRating,
+          topSellingItem: cache.topSellingItem,
+          peakHour: cache.peakHour,
+          recentReviews: cache.recentReviews,
+          hourlyData: cache.hourlyData,
+          staffActivity: cache.staffActivity,
+          last7DaysData: cache.last7DaysData,
+          popularItems: cache.popularItems,
+          orderStatusBreakdown: cache.orderStatusBreakdown,
+          feedback: cache.feedback
+        }, { status: 200 });
+      }
+
+      // Fallback if cache is missing
       const todayOrders = await Order.find({
         restaurantId: restaurantObjId,
         createdAt: { $gte: startDate }
