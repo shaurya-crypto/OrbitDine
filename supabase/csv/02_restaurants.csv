@@ -1,0 +1,3 @@
+id,owner_uid,name,description,cuisines,city,address,latitude,longitude,phone,hours,logo_url,cover_url,is_open,rating,total_orders,verified
+b1000000-0000-0000-0000-000000000001,owner_alpha_001,Spice Route Kitchen,"Authentic Indian cuisine with a modern twist.",{Indian,Mughlai,Tandoori},Delhi,42 Connaught Place New Delhi 110001,28.6315,77.2167,+91 11 2345 6789,11:00 AM - 11:00 PM,,,true,4.7,234,true
+b1000000-0000-0000-0000-000000000002,owner_beta_002,CoastalCatch,"Fresh seafood sourced daily from the coast.",{Seafood,Coastal,South Indian},Mumbai,15 Marine Drive Mumbai 400001,18.9432,72.8234,+91 22 6789 0123,12:00 PM - 10:30 PM,,,true,4.5,187,true

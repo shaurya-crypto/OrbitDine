@@ -1,0 +1,102 @@
+.star-border-container {
+  display: inline-block;
+  position: relative;
+  border-radius: var(--sb-radius, 20px);
+  overflow: hidden;
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+}
+
+.star-border-container.block,
+.star-border-container.w-full {
+  display: block;
+  width: 100%;
+}
+
+.star-border-container--sm {
+  --sb-padding: 8px 16px;
+  --sb-font-size: 14px;
+  --sb-radius: 10px;
+  --sb-border-width: 1px;
+}
+
+.border-gradient-bottom {
+  position: absolute;
+  width: 300%;
+  height: 50%;
+  opacity: 0.7;
+  bottom: -12px;
+  right: -250%;
+  border-radius: 50%;
+  animation: star-movement-bottom linear infinite alternate;
+  z-index: 0;
+}
+
+.border-gradient-top {
+  position: absolute;
+  opacity: 0.7;
+  width: 300%;
+  height: 50%;
+  top: -12px;
+  left: -250%;
+  border-radius: 50%;
+  animation: star-movement-top linear infinite alternate;
+  z-index: 0;
+}
+
+.inner-content {
+  position: relative;
+  border: var(--sb-border-width, 1px) solid var(--color-border);
+  background: var(--color-card);
+  color: var(--color-foreground);
+  font-size: var(--sb-font-size, 16px);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  padding: var(--sb-padding, 16px 26px);
+  border-radius: var(--sb-radius, 20px);
+  z-index: 1;
+  transition: border-color 0.3s ease, opacity 0.3s ease;
+}
+
+.star-border-container.block .inner-content,
+.star-border-container.w-full .inner-content {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.star-border-container:hover .inner-content {
+  border-color: var(--color-border-hover);
+}
+
+.star-border-container:active .inner-content {
+  opacity: 0.9;
+}
+
+@keyframes star-movement-bottom {
+  0% {
+    transform: translate(0%, 0%);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-100%, 0%);
+    opacity: 0;
+  }
+}
+
+@keyframes star-movement-top {
+  0% {
+    transform: translate(0%, 0%);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(100%, 0%);
+    opacity: 0;
+  }
+}
