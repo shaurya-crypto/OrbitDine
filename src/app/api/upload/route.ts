@@ -1,28 +1,28 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { v2 as cloudinary } from "cloudinary";
 
-const sj = (v: string) => { let x = v; while (x.length > 0 && x.charCodeAt(0) === 0xFEFF) x = x.slice(1); return x.trim(); };
 cloudinary.config({
-  cloud_name: sj(process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ?? ""),
-  api_key: sj(process.env.CLOUDINARY_API_KEY ?? ""),
-  api_secret: sj(process.env.CLOUDINARY_API_SECRET ?? ""),
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-export async function DELETE(request: NextRequest) {
+export async function POST(req: Request) {
   try {
-    const { publicId } = await request.json();
+    const { image } = await req.json();
 
-    if (!publicId) {
-      return NextResponse.json({ error: "No publicId provided" }, { status: 400 });
+    if (!image) {
+      return NextResponse.json({ error: "No image provided" }, { status: 400 });
     }
 
-    const result = await cloudinary.uploader.destroy(publicId, {
-      resource_type: "image",
+    // Upload base64 string
+    const uploadResponse = await cloudinary.uploader.upload(image, {
+      folder: "orbitdine_menu",
     });
 
-    return NextResponse.json({ success: result.result === "ok" });
-  } catch (error) {
-    console.error("Delete error:", error);
-    return NextResponse.json({ error: "Delete failed" }, { status: 500 });
+    return NextResponse.json({ url: uploadResponse.secure_url }, { status: 200 });
+  } catch (error: any) {
+    console.error("Cloudinary upload error:", error);
+    return NextResponse.json({ error: "Image upload failed" }, { status: 500 });
   }
 }

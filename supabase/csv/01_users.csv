@@ -1,4 +1,0 @@
-id,firebase_uid,email,name,role,phone
-a1000000-0000-0000-0000-000000000001,owner_alpha_001,chef.raj@orbitdine.com,Chef Raj Kumar,restaurant,+91 98765 43210
-a1000000-0000-0000-0000-000000000002,owner_beta_002,priya.spice@orbitdine.com,Priya Sharma,restaurant,+91 87654 32109
-a1000000-0000-0000-0000-000000000003,cust_test_001,customer@orbitdine.com,Arjun Mehta,customer,+91 76543 21098
