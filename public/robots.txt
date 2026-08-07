@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://orbitdine-red.vercel.app/sitemap.xml

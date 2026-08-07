@@ -1,58 +1,76 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Instrument_Serif, Outfit, JetBrains_Mono } from "next/font/google";
+import { GeistSans } from "geist/font/sans";
 import "./globals.css";
-import { Toaster } from "react-hot-toast";
-import { ThemeProvider } from "@/lib/theme-context";
-import { AuthProvider } from "@/lib/auth-context";
-import { BackgroundEffects } from "@/components/BackgroundEffects";
-import { BackgroundMusic } from "@/components/BackgroundMusic";
-import { CustomCursor } from "@/components/CustomCursor";
+import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { PerformanceProvider } from "@/components/providers/PerformanceProvider";
+import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
+import { QueryProvider } from "@/components/providers/QueryProvider";
+import CookieConsent from "@/components/shared/CookieConsent";
+import { NetworkMonitor } from "@/components/shared/NetworkMonitor";
+import { ToastProvider } from "@/components/ui/ToastProvider";
+import { ConfirmProvider } from "@/components/ui/ConfirmProvider";
+import Script from "next/script";
+import { GoogleOAuthProvider } from "@react-oauth/google";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const instrumentSerif = Instrument_Serif({
+  weight: "400",
   subsets: ["latin"],
+  variable: "--font-instrument",
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const outfit = Outfit({
   subsets: ["latin"],
+  variable: "--font-outfit",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://orbitdine.com"),
   title: {
-    default: "OrbitDine | Restaurant Management Software",
-    template: "%s | OrbitDine",
+    default: "OrbitDine | Restaurant Management Software & QR Ordering",
+    template: "%s | OrbitDine"
   },
-  description:
-    "The ultimate restaurant QR ordering system and digital menu software. Replace manual order-taking with a real-time kitchen display system.",
-  icons: {
-    icon: "/logo.jpeg",
+  description: "Upgrade your restaurant with OrbitDine. The all-in-one QR digital menu, kitchen display system (KDS), and restaurant analytics platform.",
+  verification: {
+    google: "uqSaN1PAqxIBR2gBTnEA82cVKOVgtQadwekPAs78cbw",
   },
   openGraph: {
     title: "OrbitDine | Restaurant Management Software",
-    description:
-      "QR ordering, digital menus, kitchen display system, and analytics in one premium restaurant operating system.",
-    url: "https://orbitdine-red.vercel.app",
+    description: "The complete operating system for modern restaurants. QR ordering, KDS, and analytics.",
+    url: "/",
     siteName: "OrbitDine",
+    locale: "en_US",
     type: "website",
-    images: [
-      {
-        url: "/logo.jpeg",
-        width: 512,
-        height: 512,
-        alt: "OrbitDine",
-      },
-    ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "OrbitDine | Restaurant Management Software",
-    description:
-      "QR ordering, digital menus, kitchen display system, and analytics in one premium restaurant operating system.",
-    images: ["/logo.jpeg"],
+    description: "The complete operating system for modern restaurants. QR ordering, KDS, and analytics.",
   },
-  metadataBase: new URL("https://orbitdine-red.vercel.app"),
+  alternates: {
+    canonical: '/',
+  },
+  manifest: "/manifest.json"
 };
+
+export const viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#111827" },
+  ],
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+};
+
 
 export default function RootLayout({
   children,
@@ -60,27 +78,42 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
-      <body className="min-h-screen bg-background text-foreground antialiased" suppressHydrationWarning>
-        <ThemeProvider>
-          <AuthProvider>
-            <Toaster
-              position="top-right"
-              toastOptions={{
-                style: {
-                  background: "#141414",
-                  color: "#fafafa",
-                  border: "1px solid #262626",
-                  borderRadius: "12px",
-                  fontSize: "14px",
-                },
-              }}
-            />
-            <BackgroundEffects />
-            <BackgroundMusic />
-            <CustomCursor />
-            {children}
-          </AuthProvider>
+    <html lang="en" suppressHydrationWarning className="light">
+      <head>
+        <Script
+          strategy="afterInteractive"
+          src={`https://www.googletagmanager.com/gtag/js?id=G-TW55C35JV5`}
+        />
+        <Script
+          id="google-analytics"
+          strategy="afterInteractive"
+          src="/analytics.js"
+        />
+      </head>
+      <body
+        className={`${GeistSans.variable} ${outfit.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable} font-sans antialiased`}
+      >
+        <Script
+          id="pwa-sw-registration"
+          strategy="afterInteractive"
+          src="/register-sw.js"
+        />
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+          <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "MISSING_CLIENT_ID"}>
+            <PerformanceProvider>
+              <QueryProvider>
+                <SmoothScrollProvider>
+                  <ToastProvider>
+                    <ConfirmProvider>
+                      <NetworkMonitor />
+                      {children}
+                      <CookieConsent />
+                    </ConfirmProvider>
+                  </ToastProvider>
+                </SmoothScrollProvider>
+              </QueryProvider>
+            </PerformanceProvider>
+          </GoogleOAuthProvider>
         </ThemeProvider>
       </body>
     </html>
