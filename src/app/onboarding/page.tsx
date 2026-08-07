@@ -1,333 +1,336 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import { motion, AnimatePresence } from "framer-motion";
-import { Store, MapPin, ChefHat, CheckCircle2, Loader2, Settings } from "lucide-react";
-import { useAuthStore } from "@/stores/authStore";
-import dynamic from "next/dynamic";
+import { Orbit, Store, MapPin, Phone, Clock, ArrowRight, Loader2, Utensils, Check, User } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth-context";
+import { restaurantService } from "@/services/restaurant.service";
+import { staffService } from "@/services/staff.service";
+import { menuService } from "@/services/menu.service";
+import { LocationFetcher } from "@/components/ui/location-fetcher";
+import ReflectiveCard from "@/components/ui/ReflectiveCard";
+import toast from "react-hot-toast";
 
-import { useToast } from "@/components/ui/ToastProvider";
+const cuisines = [
+  "Italian", "Indian", "Chinese", "Japanese", "Mexican", "Thai",
+  "American", "Mediterranean", "Korean", "French", "Vietnamese", "Continental",
+  "Seafood", "BBQ", "Vegan", "Bakery", "Cafe", "Desserts",
+];
 
-const MapPicker = dynamic(() => import("@/components/ui/MapPicker"), { ssr: false, loading: () => <div className="w-full h-64 bg-zinc-900 border border-zinc-800 rounded-xl animate-pulse flex items-center justify-center text-zinc-500">Loading Map...</div> });
+const SEED_MENU = [
+  { name: "Grilled Salmon", category_name: "Main Course", price: 25, image: "🐟", description: "Fresh Atlantic salmon with herbs" },
+  { name: "Truffle Pasta", category_name: "Main Course", price: 25, image: "🍝", description: "Handmade pasta with black truffle" },
+  { name: "Caesar Salad", category_name: "Appetizers", price: 13, image: "🥗", description: "Classic Caesar with parmesan crisps" },
+  { name: "Wagyu Burger", category_name: "Main Course", price: 30, image: "🍔", description: "Premium wagyu beef patty" },
+  { name: "Margherita Pizza", category_name: "Main Course", price: 20, image: "🍕", description: "Wood-fired with fresh mozzarella" },
+  { name: "Tom Yum Soup", category_name: "Appetizers", price: 15, image: "🍜", description: "Thai spicy and sour soup" },
+  { name: "Tiramisu", category_name: "Desserts", price: 15, image: "🍰", description: "Classic Italian coffee dessert" },
+  { name: "Mojito", category_name: "Beverages", price: 15, image: "🍹", description: "Fresh mint and lime cocktail" },
+  { name: "Espresso", category_name: "Beverages", price: 5, image: "☕", description: "Double shot espresso" },
+  { name: "Garlic Bread", category_name: "Sides", price: 8, image: "🍞", description: "Toasted with garlic butter" },
+  { name: "Creme Brulee", category_name: "Desserts", price: 12, image: "🍮", description: "Vanilla custard with caramelized sugar" },
+  { name: "Fresh Lemonade", category_name: "Beverages", price: 7, image: "🍋", description: "House-made with fresh lemons" },
+];
 
-const onboardingSchema = z.object({
-  restaurantName: z.string().min(2, "Restaurant name is required"),
-  restaurantType: z.string().min(2, "Type is required"),
-  cuisineType: z.string().min(2, "Cuisine type is required"),
-  phone: z.string().min(5, "Phone number is required"),
-  email: z.string().email("Valid email is required"),
-  country: z.string().min(2, "Country is required"),
-  state: z.string().min(2, "State is required"),
-  city: z.string().min(2, "City is required"),
-  address: z.string().min(5, "Address is required"),
-  pinCode: z.string().min(2, "Pin Code is required"),
-  totalTables: z.number().min(1, "Must have at least 1 table"),
-  staffCount: z.number().min(1, "Must have at least 1 staff member"),
-  openingHours: z.string().min(2, "Required"),
-  closingHours: z.string().min(2, "Required"),
-  latitude: z.number().optional(),
-  longitude: z.number().optional(),
-});
-
-type OnboardingValues = z.infer<typeof onboardingSchema>;
+const SEED_STAFF = [
+  { name: "Alex Rivera", role: "Head Chef", shift: "10AM - 6PM", phone: "+1 234 567 8901", email: "alex@restaurant.com" },
+  { name: "Maria Santos", role: "Sous Chef", shift: "10AM - 6PM", phone: "+1 234 567 8902", email: "maria@restaurant.com" },
+  { name: "Sarah Chen", role: "Server", shift: "11AM - 7PM", phone: "+1 234 567 8904", email: "sarah@restaurant.com" },
+];
 
 export default function OnboardingPage() {
-  const [step, setStep] = useState(1);
-  const [isGenerating, setIsGenerating] = useState(false);
   const router = useRouter();
-  const { userId } = useAuthStore();
-  const toast = useToast();
+  const { user, setUser } = useAuth();
+  const [step, setStep] = useState(1);
+  const [loading, setLoading] = useState(false);
 
-  const { register, handleSubmit, trigger, setValue, formState: { errors } } = useForm<OnboardingValues>({
-    resolver: zodResolver(onboardingSchema),
-    defaultValues: {
-      totalTables: 10,
-      staffCount: 5,
-      openingHours: "09:00",
-      closingHours: "22:00",
-    }
-  });
+  const [name, setName] = useState(user?.restaurantName || "");
+  const [ownerName, setOwnerName] = useState(user?.name || "");
+  const [selectedCuisines, setSelectedCuisines] = useState<string[]>([]);
+  const [address, setAddress] = useState("");
+  const [city, setCity] = useState("");
+  const [latitude, setLatitude] = useState(0);
+  const [longitude, setLongitude] = useState(0);
+  const [phone, setPhone] = useState("");
+  const [hours, setHours] = useState("10:00 AM - 10:00 PM");
+  const [description, setDescription] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const nextStep = async (fieldsToValidate: any[]) => {
-    const isValid = await trigger(fieldsToValidate);
-    if (isValid) setStep(step + 1);
+  const handleMapConfirm = (data: { address: string; city: string; latitude: number; longitude: number }) => {
+    if (data.address) setAddress(data.address);
+    if (data.city) setCity(data.city);
+    setLatitude(data.latitude);
+    setLongitude(data.longitude);
+    setErrors((p) => ({ ...p, address: "", city: "" }));
   };
 
-  const onSubmit = async (data: OnboardingValues) => {
-    setStep(4);
-    setIsGenerating(true);
+  const toggleCuisine = (c: string) => {
+    setSelectedCuisines((prev) =>
+      prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]
+    );
+    setErrors((p) => ({ ...p, cuisines: "" }));
+  };
+
+  const validateStep1 = () => {
+    const e: Record<string, string> = {};
+    if (!ownerName.trim()) e.ownerName = "Your name is required";
+    if (!name.trim()) e.name = "Restaurant name is required";
+    if (selectedCuisines.length === 0) e.cuisines = "Select at least one cuisine type";
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const validateStep2 = () => {
+    const e: Record<string, string> = {};
+    if (!address.trim()) e.address = "Address is required";
+    if (!city.trim()) e.city = "City is required";
+    if (!phone.trim()) e.phone = "Phone number is required";
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const handleComplete = async () => {
+    if (!user?.uid) return;
+    setLoading(true);
+
     try {
-      const res = await fetch('/api/onboarding', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId,
-          ...data
-        })
+      const restaurant = await restaurantService.create({
+        owner_uid: user.uid,
+        name,
+        cuisines: selectedCuisines,
+        city,
+        address,
+        latitude,
+        longitude,
+        phone,
+        hours,
+        description: description || `Welcome to ${name} — ${selectedCuisines.join(", ")} cuisine`,
       });
 
-      if (!res.ok) {
-        throw new Error("Failed to generate restaurant");
+      if (restaurant) {
+        await Promise.all([
+          ...SEED_MENU.map((item) => menuService.addItem({ restaurant_id: restaurant.id, ...item })),
+          ...SEED_STAFF.map((s) => staffService.addStaffMember({ restaurant_id: restaurant.id, ...s })),
+        ]);
+        setUser({ ...user, name: ownerName, restaurantName: name, restaurantId: restaurant.id });
       }
-      
-      const responseData = await res.json();
-      const newRestaurantId = responseData.restaurant._id;
-      
-      // Update local state so user doesn't have to log out and log back in!
-      useAuthStore.getState().setAuth(
-        userId!,
-        useAuthStore.getState().roles,
-        newRestaurantId,
-        useAuthStore.getState().name!
-      );
-      
-      setIsGenerating(false);
-      setStep(5);
-      
-      setTimeout(() => {
-        router.push("/dashboard/owner");
-      }, 3000);
-    } catch (error) {
-      console.error(error);
-      setIsGenerating(false);
-      toast.error("Error generating restaurant. Please try again.");
-      setStep(3);
+
+      toast.success(`${name} is ready! Let's manage your restaurant.`);
+      router.push("/dashboard");
+    } catch {
+      toast.error("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
+  const inputClass = (field: string) =>
+    cn(
+      "w-full px-4 py-3 rounded-xl bg-white/[0.04] border text-sm outline-none transition-all duration-300 placeholder:text-muted-foreground/60",
+      "focus:border-accent focus:bg-white/[0.06] focus:ring-2 focus:ring-accent/10",
+      errors[field] ? "border-danger" : "border-white/10"
+    );
+
   return (
-    <main className="min-h-screen w-full flex items-center justify-center p-6 bg-zinc-950 text-white selection:bg-accent/30">
-      <div className="w-full max-w-[600px] bg-zinc-900 p-8 md:p-12 rounded-3xl shadow-xl border border-zinc-800 relative overflow-hidden">
-        
-        {/* Background Gradients for depth */}
-        <div className="absolute -top-32 -right-32 w-64 h-64 bg-accent/20 rounded-full blur-[80px]" />
-        
-        {/* Progress bar */}
-        {step < 4 && (
-          <div className="mb-8 relative z-10">
-            <div className="flex justify-between mb-2">
-              <span className="text-xs font-mono text-zinc-400 uppercase tracking-widest">Step {step} of 3</span>
-              <span className="text-xs font-mono text-accent">{Math.round((step / 3) * 100)}%</span>
-            </div>
-            <div className="w-full h-1 bg-zinc-800 rounded-full overflow-hidden">
-              <motion.div 
-                className="h-full bg-accent"
-                initial={{ width: `${((step - 1) / 3) * 100}%` }}
-                animate={{ width: `${(step / 3) * 100}%` }}
-                transition={{ duration: 0.4, ease: "easeOut" }}
-              />
-            </div>
+    <div className="min-h-screen flex items-center justify-center px-6 py-12 relative overflow-hidden">
+      <div className="absolute inset-0 bg-gradient-to-br from-accent/5 via-transparent to-transparent pointer-events-none" />
+      <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-accent/5 rounded-full blur-[120px] pointer-events-none" />
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="relative w-full max-w-lg"
+      >
+        <div className="flex items-center justify-center gap-3 mb-8">
+          <div className="w-12 h-12 rounded-2xl gradient-accent flex items-center justify-center">
+            <Orbit className="w-6 h-6 text-white" />
           </div>
-        )}
+        </div>
 
-        <AnimatePresence mode="wait">
+        <div className="text-center mb-8">
+          <div className="flex items-center justify-center gap-2 mb-3">
+            <span className="px-2.5 py-1 rounded-full bg-accent/10 text-accent text-[10px] font-bold uppercase tracking-wider">
+              Step {step} of 2
+            </span>
+          </div>
+          <h1 className="text-3xl font-bold mb-2">
+            {step === 1 ? "Set up your restaurant" : "Location & contact"}
+          </h1>
+          <p className="text-muted-foreground text-sm">
+            {step === 1
+              ? "Tell us about your restaurant so customers can find you"
+              : "Pin your restaurant on the map and add contact details"}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] backdrop-blur-sm p-8">
           {step === 1 && (
-            <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="relative z-10">
-              <div className="flex items-center gap-4 mb-8">
-                <div className="w-12 h-12 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center">
-                  <Store className="text-accent w-6 h-6" />
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="space-y-5"
+            >
+              <div>
+                <label className="text-xs font-medium text-muted-foreground/80 mb-2 block uppercase tracking-wider">Your Name</label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="John Doe" className={cn(inputClass("ownerName"), "pl-10")} />
                 </div>
-                <div>
-                  <h1 className="text-2xl font-serif tracking-tight text-white mb-1">Restaurant Basics</h1>
-                  <p className="text-zinc-400 text-sm">Let's start with your identity.</p>
-                </div>
+                {errors.ownerName && <p className="text-[11px] text-danger mt-1.5">{errors.ownerName}</p>}
               </div>
 
-              <div className="flex flex-col gap-5">
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium text-zinc-300">Restaurant Name</label>
-                  <input type="text" {...register("restaurantName")} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-accent outline-none" placeholder="e.g. The Rustic Spoon" />
-                  {errors.restaurantName && <span className="text-xs text-red-400">{errors.restaurantName.message}</span>}
+              <div>
+                <label className="text-xs font-medium text-muted-foreground/80 mb-2 block uppercase tracking-wider">Restaurant Name</label>
+                <div className="relative">
+                  <Store className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <input value={name} onChange={(e) => { setName(e.target.value); setErrors((p) => ({ ...p, name: "" })); }} placeholder="The Golden Fork" className={cn(inputClass("name"), "pl-10")} />
                 </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium text-zinc-300">Restaurant Type</label>
-                    <input type="text" {...register("restaurantType")} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-accent outline-none" placeholder="e.g. Fine Dining" />
-                    {errors.restaurantType && <span className="text-xs text-red-400">{errors.restaurantType.message}</span>}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium text-zinc-300">Cuisine Type</label>
-                    <input type="text" {...register("cuisineType")} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-accent outline-none" placeholder="e.g. Italian" />
-                    {errors.cuisineType && <span className="text-xs text-red-400">{errors.cuisineType.message}</span>}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium text-zinc-300">Phone Number</label>
-                    <input type="tel" {...register("phone")} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-accent outline-none" placeholder="+1 (555) 000-0000" />
-                    {errors.phone && <span className="text-xs text-red-400">{errors.phone.message}</span>}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium text-zinc-300">Email Address</label>
-                    <input type="email" {...register("email")} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-accent outline-none" placeholder="hello@restaurant.com" />
-                    {errors.email && <span className="text-xs text-red-400">{errors.email.message}</span>}
-                  </div>
-                </div>
-
-                <button onClick={() => nextStep(["restaurantName", "restaurantType", "cuisineType", "phone", "email"])} className="w-full bg-white text-zinc-900 font-medium rounded-xl py-4 mt-4 hover:bg-zinc-200 transition-colors">
-                  Continue
-                </button>
+                {errors.name && <p className="text-[11px] text-danger mt-1.5">{errors.name}</p>}
               </div>
+
+              <div>
+                <label className="text-xs font-medium text-muted-foreground/80 mb-2 block uppercase tracking-wider">
+                  Cuisine Types <span className="text-muted-foreground/50 normal-case">(select one or more)</span>
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {cuisines.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => toggleCuisine(c)}
+                      className={cn(
+                        "px-3 py-2 rounded-xl text-xs font-medium border transition-all duration-200",
+                        selectedCuisines.includes(c)
+                          ? "border-accent/40 bg-accent/10 text-accent"
+                          : "border-white/[0.06] bg-white/[0.02] text-muted-foreground hover:border-white/15"
+                      )}
+                    >
+                      {selectedCuisines.includes(c) && <Check className="w-3 h-3 inline mr-1" />}
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                {selectedCuisines.length > 0 && (
+                  <p className="text-[11px] text-accent mt-2">{selectedCuisines.length} selected</p>
+                )}
+                {errors.cuisines && <p className="text-[11px] text-danger mt-1.5">{errors.cuisines}</p>}
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-muted-foreground/80 mb-2 block uppercase tracking-wider">Short Description</label>
+                <textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="A brief tagline about your restaurant..."
+                  rows={2}
+                  className="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-sm outline-none transition-all duration-300 placeholder:text-muted-foreground/60 focus:border-accent focus:bg-white/[0.06] focus:ring-2 focus:ring-accent/10 resize-none"
+                />
+              </div>
+
+              <button
+                onClick={() => { if (validateStep1()) setStep(2); }}
+                className="w-full py-3.5 rounded-xl gradient-accent text-white text-sm font-semibold hover:shadow-lg hover:shadow-accent/20 transition-all duration-300 flex items-center justify-center gap-2 active:scale-[0.98]"
+              >
+                Continue <ArrowRight className="w-4 h-4" />
+              </button>
             </motion.div>
           )}
 
           {step === 2 && (
-            <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="relative z-10">
-              <div className="flex items-center gap-4 mb-8">
-                <div className="w-12 h-12 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center">
-                  <MapPin className="text-accent w-6 h-6" />
-                </div>
-                <div>
-                  <h1 className="text-2xl font-serif tracking-tight text-white mb-1">Location</h1>
-                  <p className="text-zinc-400 text-sm">Where can customers find you?</p>
-                </div>
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="space-y-5"
+            >
+              <div>
+                <label className="text-xs font-medium text-muted-foreground/80 mb-2 block uppercase tracking-wider">Restaurant Location</label>
+                <LocationFetcher onConfirm={handleMapConfirm} />
               </div>
 
-              <div className="flex flex-col gap-5">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium text-zinc-300">Country</label>
-                    <input type="text" {...register("country")} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-accent outline-none" />
-                    {errors.country && <span className="text-xs text-red-400">{errors.country.message}</span>}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium text-zinc-300">State / Region</label>
-                    <input type="text" {...register("state")} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-accent outline-none" />
-                    {errors.state && <span className="text-xs text-red-400">{errors.state.message}</span>}
-                  </div>
-                </div>
+              <div className="relative flex items-center justify-center">
+                <div className="w-full border-t border-white/10" />
+                <span className="px-3 text-xs text-muted-foreground/60 bg-white/[0.02]">or edit details</span>
+                <div className="w-full border-t border-white/10" />
+              </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium text-zinc-300">City</label>
-                    <input type="text" {...register("city")} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-accent outline-none" />
-                    {errors.city && <span className="text-xs text-red-400">{errors.city.message}</span>}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium text-zinc-300">Pin Code</label>
-                    <input type="text" {...register("pinCode")} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-accent outline-none" />
-                    {errors.pinCode && <span className="text-xs text-red-400">{errors.pinCode.message}</span>}
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium text-zinc-300">Street Address</label>
-                  <input type="text" {...register("address")} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-accent outline-none" />
-                  {errors.address && <span className="text-xs text-red-400">{errors.address.message}</span>}
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium text-zinc-300 flex justify-between">
-                    <span>Pin Exact Location</span>
-                    <span className="text-xs text-zinc-500 font-mono">Drag pin to adjust</span>
-                  </label>
-                  <MapPicker 
-                    onPositionChange={(pos) => {
-                      setValue("latitude", pos.lat);
-                      setValue("longitude", pos.lng);
-                    }} 
-                    onLocationDetailsFetched={(details) => {
-                      if (details.city) setValue("city", details.city, { shouldValidate: true });
-                      if (details.state) setValue("state", details.state, { shouldValidate: true });
-                      if (details.country) setValue("country", details.country, { shouldValidate: true });
-                      if (details.pinCode) setValue("pinCode", details.pinCode, { shouldValidate: true });
-                      if (details.address) setValue("address", details.address, { shouldValidate: true });
-                    }}
+              <div>
+                <label className="text-xs font-medium text-muted-foreground/80 mb-2 block uppercase tracking-wider">Street Address</label>
+                <div className="relative">
+                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <input
+                    value={address}
+                    onChange={(e) => { setAddress(e.target.value); setErrors((p) => ({ ...p, address: "" })); }}
+                    placeholder="123 Main Street"
+                    className={cn(inputClass("address"), "pl-10")}
                   />
-                  {errors.latitude && <span className="text-xs text-red-400">Please select a location on the map.</span>}
                 </div>
+                {errors.address && <p className="text-[11px] text-danger mt-1.5">{errors.address}</p>}
+              </div>
 
-                <div className="flex gap-4 mt-4">
-                  <button onClick={() => setStep(1)} className="w-1/3 bg-zinc-800 text-white font-medium rounded-xl py-4 hover:bg-zinc-700 transition-colors">Back</button>
-                  <button onClick={() => nextStep(["country", "state", "city", "pinCode", "address", "latitude", "longitude"])} className="w-2/3 bg-white text-zinc-900 font-medium rounded-xl py-4 hover:bg-zinc-200 transition-colors">Continue</button>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground/80 mb-2 block uppercase tracking-wider">City</label>
+                <input value={city} onChange={(e) => { setCity(e.target.value); setErrors((p) => ({ ...p, city: "" })); }} placeholder="Mumbai" className={inputClass("city")} />
+                {errors.city && <p className="text-[11px] text-danger mt-1.5">{errors.city}</p>}
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-muted-foreground/80 mb-2 block uppercase tracking-wider">Phone Number</label>
+                <div className="relative">
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <input value={phone} onChange={(e) => { setPhone(e.target.value); setErrors((p) => ({ ...p, phone: "" })); }} placeholder="+91 98765 43210" className={cn(inputClass("phone"), "pl-10")} />
                 </div>
+                {errors.phone && <p className="text-[11px] text-danger mt-1.5">{errors.phone}</p>}
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-muted-foreground/80 mb-2 block uppercase tracking-wider">Opening Hours</label>
+                <div className="relative">
+                  <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <input value={hours} onChange={(e) => setHours(e.target.value)} placeholder="10:00 AM - 10:00 PM" className={cn(inputClass("hours"), "pl-10")} />
+                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setStep(1)}
+                  className="flex-1 py-3.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm font-semibold text-muted-foreground hover:text-foreground hover:border-white/15 transition-all duration-300 active:scale-[0.98]"
+                >
+                  Back
+                </button>
+                <button
+                  onClick={handleComplete}
+                  disabled={loading}
+                  className="flex-[2] py-3.5 rounded-xl gradient-accent text-white text-sm font-semibold hover:shadow-lg hover:shadow-accent/20 transition-all duration-300 flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98]"
+                >
+                  {loading ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /> Setting up...</>
+                  ) : (
+                    <><Utensils className="w-4 h-4" /> Launch Restaurant</>
+                  )}
+                </button>
               </div>
             </motion.div>
           )}
+        </div>
 
-          {step === 3 && (
-            <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="relative z-10">
-              <div className="flex items-center gap-4 mb-8">
-                <div className="w-12 h-12 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center">
-                  <Settings className="text-accent w-6 h-6" />
-                </div>
-                <div>
-                  <h1 className="text-2xl font-serif tracking-tight text-white mb-1">Operations</h1>
-                  <p className="text-zinc-400 text-sm">Scale your business logic.</p>
-                </div>
-              </div>
+        <div className="mt-8 rounded-2xl border border-white/[0.06] bg-white/[0.02] backdrop-blur-sm p-8 flex flex-col items-center">
+          <h3 className="text-sm font-semibold mb-1">Your Membership Card Preview</h3>
+          <p className="text-xs text-muted-foreground/60 mb-6">Updates live as you type your name</p>
+          <ReflectiveCard
+            name={ownerName || "Your Name"}
+            role={name || "Your Restaurant"}
+            idNumber="ORBIT-2026-0001"
+            color="#ffffff"
+            overlayColor="rgba(255, 122, 0, 0.14)"
+          />
+        </div>
 
-              <div className="flex flex-col gap-5">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium text-zinc-300">Total Tables</label>
-                    <input type="number" {...register("totalTables", { valueAsNumber: true })} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-accent outline-none" />
-                    {errors.totalTables && <span className="text-xs text-red-400">{errors.totalTables.message}</span>}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium text-zinc-300">Staff Count</label>
-                    <input type="number" {...register("staffCount", { valueAsNumber: true })} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-accent outline-none" />
-                    {errors.staffCount && <span className="text-xs text-red-400">{errors.staffCount.message}</span>}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium text-zinc-300">Opening Hours</label>
-                    <input type="time" {...register("openingHours")} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-accent outline-none [color-scheme:dark]" />
-                    {errors.openingHours && <span className="text-xs text-red-400">{errors.openingHours.message}</span>}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium text-zinc-300">Closing Hours</label>
-                    <input type="time" {...register("closingHours")} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-accent outline-none [color-scheme:dark]" />
-                    {errors.closingHours && <span className="text-xs text-red-400">{errors.closingHours.message}</span>}
-                  </div>
-                </div>
-
-                <div className="flex gap-4 mt-4">
-                  <button onClick={() => setStep(2)} className="w-1/3 bg-zinc-800 text-white font-medium rounded-xl py-4 hover:bg-zinc-700 transition-colors">Back</button>
-                  <button onClick={handleSubmit(onSubmit)} className="w-2/3 bg-accent text-white font-medium rounded-xl py-4 hover:bg-accent/90 transition-colors">Generate Restaurant</button>
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {step === 4 && (
-            <motion.div key="step4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-12 text-center relative z-10">
-               <Loader2 className="w-16 h-16 text-accent animate-spin mb-6" />
-               <h1 className="text-2xl font-serif tracking-tight text-white mb-2">Generating Ecosystem...</h1>
-               <div className="text-zinc-400 text-sm space-y-2 mt-4 animate-pulse">
-                 <p>Provisioning Database...</p>
-                 <p>Generating QR Codes...</p>
-                 <p>Setting up Menu Categories...</p>
-               </div>
-            </motion.div>
-          )}
-
-          {step === 5 && (
-            <motion.div key="step5" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-8 relative z-10">
-               <div className="w-24 h-24 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-8 border border-accent/30 shadow-[0_0_40px_rgba(255,255,255,0.1)]">
-                 <CheckCircle2 className="w-12 h-12 text-accent" />
-               </div>
-               <h1 className="text-3xl font-serif tracking-tight text-white mb-4">Restaurant Ready</h1>
-               <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-6 text-left max-w-sm mx-auto mb-8">
-                 <ul className="space-y-3 text-sm text-zinc-300">
-                   <li className="flex items-center"><div className="w-2 h-2 rounded-full bg-accent mr-3"/> Tables Created</li>
-                   <li className="flex items-center"><div className="w-2 h-2 rounded-full bg-accent mr-3"/> Unique QRs Generated</li>
-                   <li className="flex items-center"><div className="w-2 h-2 rounded-full bg-accent mr-3"/> Default Menu Ready</li>
-                 </ul>
-               </div>
-               <p className="text-zinc-500 text-sm animate-pulse">Redirecting to Owner Dashboard...</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </main>
+        <p className="text-center mt-6 text-sm text-muted-foreground/60">
+          You can always change these details later in Settings
+        </p>
+      </motion.div>
+    </div>
   );
 }
