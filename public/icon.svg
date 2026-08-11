@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 512 512" role="img" aria-label="OrbitDine">
+  <ellipse cx="256" cy="256" rx="215" ry="92" transform="rotate(-32 256 256)" fill="none" stroke="#FFB266" stroke-width="30" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#FF7A00" stroke-width="34"/>
+  <g fill="#FF7A00">
+    <rect x="227" y="188" width="14" height="58" rx="7"/>
+    <rect x="271" y="188" width="14" height="58" rx="7"/>
+    <rect x="249" y="176" width="14" height="72" rx="7"/>
+    <rect x="227" y="234" width="58" height="14"/>
+    <polygon points="227,248 285,248 263,276 249,276"/>
+    <rect x="249" y="272" width="14" height="54" rx="7"/>
+  </g>
+</svg>
