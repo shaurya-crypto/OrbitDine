@@ -23,7 +23,18 @@ export interface ICustomerDashboardCache extends Document {
   
   customerSegment: string;
   churnRisk: number;
+  
+  recentOrders?: any[];
+  recentReviews?: any[];
+  
+  // Cache Architecture Fields
+  version: number;
+  schemaVersion: string;
+  generatedAt: Date;
   lastUpdated: Date;
+  generatedBy: string;
+  sourceEvents: string[];
+  calculationVersion: string;
 }
 
 const CustomerDashboardCacheSchema = new Schema<ICustomerDashboardCache>(
@@ -50,7 +61,18 @@ const CustomerDashboardCacheSchema = new Schema<ICustomerDashboardCache>(
     
     customerSegment: { type: String, default: "new_customer" },
     churnRisk: { type: Number, default: 0 },
+    
+    recentOrders: [{ type: Schema.Types.Mixed }],
+    recentReviews: [{ type: Schema.Types.Mixed }],
+    
+    // Cache Architecture Fields
+    version: { type: Number, default: 1 },
+    schemaVersion: { type: String, default: "1.0" },
+    generatedAt: { type: Date, default: Date.now },
     lastUpdated: { type: Date, default: Date.now },
+    generatedBy: { type: String, default: "DashboardComposer" },
+    sourceEvents: [{ type: String }],
+    calculationVersion: { type: String, default: "4.2B" },
   },
   {
     timestamps: true,

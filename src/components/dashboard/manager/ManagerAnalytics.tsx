@@ -7,12 +7,27 @@ export function ManagerAnalytics({ restaurantId }: { restaurantId: string }) {
   const [data, setData] = useState<any>(null);
 
   useEffect(() => {
-    if (restaurantId) {
-      fetch(`/api/restaurant/analytics?restaurantId=${restaurantId}`)
-        .then(res => res.json())
-        .then(setData)
-        .catch(console.error);
-    }
+    let timeoutId: NodeJS.Timeout;
+
+    const fetchData = () => {
+      if (restaurantId) {
+        fetch(`/api/restaurant/analytics?restaurantId=${restaurantId}`)
+          .then(res => res.json())
+          .then(resData => {
+            setData(resData);
+            if (resData?.cacheStatus === "building") {
+              timeoutId = setTimeout(fetchData, 3000);
+            }
+          })
+          .catch(console.error);
+      }
+    };
+
+    fetchData();
+
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+    };
   }, [restaurantId]);
 
   if (!data) return <div className="animate-pulse bg-zinc-900/50 h-24 rounded-2xl w-full"></div>;

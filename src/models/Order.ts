@@ -111,4 +111,10 @@ const OrderSchema = new Schema<IOrder>(
 
 OrderSchema.plugin(softDeletePlugin);
 
+// Compound indexes for analytics pipelines
+OrderSchema.index({ restaurantId: 1, status: 1 });
+OrderSchema.index({ restaurantId: 1, createdAt: -1 });
+OrderSchema.index({ restaurantId: 1, status: 1, createdAt: -1 });
+OrderSchema.index({ sessionId: 1 });
+
 export default mongoose.models.Order || mongoose.model<IOrder>("Order", OrderSchema);

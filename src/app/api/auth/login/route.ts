@@ -10,6 +10,7 @@ import { rateLimiter } from "@/lib/api/rate-limit";
 import { validateCSRF } from "@/lib/api/csrf";
 import { handleApiError, unauthorized, tooManyRequests } from "@/lib/api/errors";
 import { logger } from "@/lib/logger";
+import { dispatchAnalytics } from "@/lib/analytics/dispatchAnalytics";
 
 export async function POST(req: Request) {
   try {
@@ -91,6 +92,12 @@ export async function POST(req: Request) {
     });
 
     logger.info(`Successful login for user: ${user._id}`);
+
+    dispatchAnalytics("customer_login", {
+      userId: user._id.toString(),
+      restaurantId: restaurantId?.toString() || null,
+      roles: Array.from(user.roles),
+    });
 
     const response = NextResponse.json({ 
       message: "Login successful", 

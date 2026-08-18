@@ -59,6 +59,9 @@ const reviewSchema: Schema<IReview> = new Schema({
 
 reviewSchema.plugin(softDeletePlugin);
 
+// Compound index for analytics pipelines
+reviewSchema.index({ restaurantId: 1, createdAt: -1 });
+
 const ReviewModel: Model<IReview> = mongoose.models.Review || mongoose.model<IReview>("Review", reviewSchema);
 
 export default ReviewModel;

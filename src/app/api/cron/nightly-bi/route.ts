@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
 
       try {
         // 3. Generate and Store Forecast Data
-        const forecast = await aiProvider.generateForecast(restIdStr);
+        const forecast = await (aiProvider as any).generateForecast(restIdStr);
         
         const targetDate = new Date();
         targetDate.setDate(targetDate.getDate() + 1);

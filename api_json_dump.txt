@@ -1,0 +1,505 @@
+
+=== SECTION: summary ===
+{
+  "revenueToday": 707.3,
+  "totalOrdersToday": 20,
+  "activeTables": 0,
+  "pendingOrders": 0,
+  "averageRating": "4.1",
+  "topSellingItem": "hello",
+  "peakHour": "17:00",
+  "recentReviews": [],
+  "hourlyData": [
+    {
+      "_id": {
+        "dayOfWeek": 1,
+        "hour": 14
+      },
+      "orders": 4
+    },
+    {
+      "_id": {
+        "dayOfWeek": 4,
+        "hour": 17
+      },
+      "orders": 3
+    },
+    {
+      "_id": {
+        "dayOfWeek": 5,
+        "hour": 13
+      },
+      "orders": 4
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 7
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 17
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 12
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 13
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 4
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 5
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 5,
+        "hour": 12
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 5,
+        "hour": 17
+      },
+      "orders": 2
+    }
+  ],
+  "staffActivity": {
+    "online": 0
+  },
+  "last7DaysData": [
+    {
+      "date": "2026-06-29",
+      "revenue": 82.5
+    }
+  ],
+  "popularItems": [
+    {
+      "_id": "hello",
+      "totalSold": 14,
+      "revenue": 168
+    },
+    {
+      "_id": "Desi paua ",
+      "totalSold": 13,
+      "revenue": 325
+    },
+    {
+      "_id": "DESI DARU",
+      "totalSold": 6,
+      "revenue": 150
+    }
+  ],
+  "orderStatusBreakdown": {
+    "received": 0,
+    "preparing": 0,
+    "ready": 0,
+    "served": 20,
+    "cancelled": 0
+  },
+  "feedback": {
+    "ratingTrend": [],
+    "distribution": {
+      "1": 1,
+      "2": 1,
+      "3": 0,
+      "4": 3,
+      "5": 6
+    },
+    "positiveReviews": 9,
+    "negativeReviews": 2,
+    "totalReviews": 11
+  }
+}
+=== SECTION: revenue ===
+{
+  "revenuePeriod": 707.3,
+  "cogsPeriod": 247.55499999999998,
+  "prevRevenuePeriod": 0,
+  "growthPct": 0,
+  "chartData": [
+    {
+      "date": "2026-06-29",
+      "revenue": 82.5
+    }
+  ],
+  "upcomingForecasts": []
+}
+=== SECTION: orders ===
+{
+  "totalOrders": 20,
+  "aov": 35.364999999999995,
+  "completionRate": 0,
+  "cancellationRate": 0,
+  "statusBreakdown": {
+    "received": 0,
+    "preparing": 0,
+    "ready": 0,
+    "served": 20,
+    "cancelled": 0
+  },
+  "chartData": [
+    {
+      "date": "2026-06-29",
+      "revenue": 82.5
+    }
+  ]
+}
+=== SECTION: menu ===
+{
+  "popularItems": [
+    {
+      "_id": "hello",
+      "totalSold": 14,
+      "revenue": 168
+    },
+    {
+      "_id": "Desi paua ",
+      "totalSold": 13,
+      "revenue": 325
+    },
+    {
+      "_id": "DESI DARU",
+      "totalSold": 6,
+      "revenue": 150
+    }
+  ],
+  "topSellingItem": "hello",
+  "categoriesPerformance": [],
+  "topSellers": [
+    {
+      "_id": "hello",
+      "totalSold": 14,
+      "revenue": 168
+    },
+    {
+      "_id": "Desi paua ",
+      "totalSold": 13,
+      "revenue": 325
+    },
+    {
+      "_id": "DESI DARU",
+      "totalSold": 6,
+      "revenue": 150
+    }
+  ],
+  "hiddenGems": [],
+  "worstSellers": [
+    {
+      "_id": "DESI DARU",
+      "totalSold": 6,
+      "revenue": 150
+    },
+    {
+      "_id": "Desi paua ",
+      "totalSold": 13,
+      "revenue": 325
+    },
+    {
+      "_id": "hello",
+      "totalSold": 14,
+      "revenue": 168
+    }
+  ],
+  "trending": []
+}
+=== SECTION: audience ===
+{
+  "newCustomers": 0,
+  "returningCustomers": 0,
+  "totalCustomers": 0,
+  "churnRiskSegment": [],
+  "dietaryTags": [],
+  "topCustomers": [],
+  "topCustomersLtv": [],
+  "segmentDistribution": {
+    "vip": 0,
+    "loyal": 0,
+    "regular": 0,
+    "at_risk": 0
+  },
+  "cohorts": [],
+  "churnRiskBuckets": {
+    "low": 0,
+    "medium": 0,
+    "high": 0,
+    "critical": 0
+  },
+  "dietaryBuckets": {
+    "vegan": 0,
+    "vegetarian": 0,
+    "keto": 0,
+    "high_protein": 0,
+    "gluten_free": 0
+  }
+}
+=== SECTION: feedback ===
+{
+  "averageRating": "4.1",
+  "totalReviews": 11,
+  "reviewTrend": [],
+  "recentReviews": [],
+  "distribution": {
+    "1": 1,
+    "2": 1,
+    "3": 0,
+    "4": 3,
+    "5": 6
+  },
+  "globalSentimentScore": 82,
+  "keywords": [],
+  "count": 11,
+  "avgRating": "4.1",
+  "positiveReviews": 9,
+  "negativeReviews": 2
+}
+=== SECTION: operational ===
+{
+  "avgPrepTime": 0,
+  "avgPrepTimeMins": 0,
+  "avgServeTimeMins": 0,
+  "totalOrdersProcessed": 24,
+  "activeTables": 0,
+  "warnings": [
+    "High Cancellation Rate"
+  ],
+  "health": {
+    "_id": "6a4a09dcfd6236da47705114",
+    "restaurantId": "6a257b865af439fb113fe893",
+    "__v": 0,
+    "calculationVersion": "4.2D",
+    "createdAt": "2026-07-05T07:38:03.108Z",
+    "customerScore": 81.81818181818181,
+    "financialScore": 60,
+    "generatedAt": "2026-07-05T07:38:03.108Z",
+    "generatedBy": "HealthComposer",
+    "growthScore": 80,
+    "kitchenScore": 16.66666666666667,
+    "lastUpdated": "2026-07-05T08:44:22.224Z",
+    "operationalScore": 95,
+    "overallGrade": "D",
+    "recommendations": [
+      "Investigate peak hour cancellations",
+      "Run a promotional campaign"
+    ],
+    "schemaVersion": "4.2D",
+    "serviceScore": 85,
+    "updatedAt": "2026-07-05T08:44:22.224Z",
+    "version": 4,
+    "warnings": [
+      "High Cancellation Rate"
+    ],
+    "avgPrepTimeMins": 0,
+    "avgServeTimeMins": 0,
+    "totalOrdersProcessed": 24
+  }
+}
+=== SECTION: time ===
+{
+  "peakHour": "17:00",
+  "hourlyData": [
+    {
+      "_id": {
+        "dayOfWeek": 1,
+        "hour": 14
+      },
+      "orders": 4
+    },
+    {
+      "_id": {
+        "dayOfWeek": 4,
+        "hour": 17
+      },
+      "orders": 3
+    },
+    {
+      "_id": {
+        "dayOfWeek": 5,
+        "hour": 13
+      },
+      "orders": 4
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 7
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 17
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 12
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 13
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 4
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 5
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 5,
+        "hour": 12
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 5,
+        "hour": 17
+      },
+      "orders": 2
+    }
+  ],
+  "heatmap": [
+    {
+      "_id": {
+        "dayOfWeek": 1,
+        "hour": 14
+      },
+      "orders": 4
+    },
+    {
+      "_id": {
+        "dayOfWeek": 4,
+        "hour": 17
+      },
+      "orders": 3
+    },
+    {
+      "_id": {
+        "dayOfWeek": 5,
+        "hour": 13
+      },
+      "orders": 4
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 7
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 17
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 12
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 13
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 4
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 2,
+        "hour": 5
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 5,
+        "hour": 12
+      },
+      "orders": 1
+    },
+    {
+      "_id": {
+        "dayOfWeek": 5,
+        "hour": 17
+      },
+      "orders": 2
+    }
+  ],
+  "busiestDay": "N/A",
+  "busiestTime": "N/A"
+}
+=== SECTION: discovery ===
+{
+  "searches": 0,
+  "profileViews": 0,
+  "clicks": 0,
+  "conversionRate": 0,
+  "searchKeywords": [],
+  "sourceBreakdown": [],
+  "funnel": {
+    "search_impression": 0,
+    "item_view": 0,
+    "item_click": 0,
+    "add_to_cart": 0
+  }
+}
+=== SECTION: tables ===
+{
+  "totalSessions": 20,
+  "avgSessionDurationMins": 72,
+  "tableUtilization": []
+}

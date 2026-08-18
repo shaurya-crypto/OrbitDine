@@ -131,5 +131,8 @@ const OrderSessionSchema = new Schema<IOrderSession>(
   }
 );
 
+// Compound index for analytics pipelines
+OrderSessionSchema.index({ userId: 1, status: 1 });
+
 delete mongoose.models.OrderSession;
 export default mongoose.model<IOrderSession>("OrderSession", OrderSessionSchema);

@@ -7,6 +7,7 @@ import RestaurantModel from "@/models/Restaurant";
 import MenuItemModel from "@/models/MenuItem";
 import { calculateCartTotals } from "@/lib/services/cartService";
 import { eventBus } from "@/lib/services/eventBus";
+import { dispatchAnalytics } from "@/lib/analytics/dispatchAnalytics";
 
 const addSchema = z.object({
   sessionId: z.string().refine((val) => mongoose.Types.ObjectId.isValid(val), { message: "Invalid sessionId" }),
@@ -132,6 +133,14 @@ export async function POST(req: Request) {
       restaurantId: session.restaurantId.toString(),
       tableId: session.tableId.toString(),
       timestamp: new Date(),
+    });
+
+    // Dispatch analytics event
+    dispatchAnalytics("add_to_cart", {
+      sessionId: session._id.toString(),
+      restaurantId: session.restaurantId.toString(),
+      menuItemId: menuItem._id.toString(),
+      quantity,
     });
 
     return NextResponse.json({

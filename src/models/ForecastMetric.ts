@@ -7,6 +7,10 @@ export interface IForecastMetric extends Document {
   predictedRevenue: number;
   confidence: number; // 0-100 percentage
   
+  generatedBy?: string;
+  calculationVersion?: string;
+  schemaVersion?: string;
+  
   // Potential external factors influencing this prediction
   exogenousFactors?: {
     weatherCondition?: string;
@@ -47,6 +51,10 @@ const ForecastMetricSchema = new Schema<IForecastMetric>(
     // For evaluating model accuracy post-facto
     actualOrders: { type: Number },
     actualRevenue: { type: Number },
+    
+    generatedBy: { type: String, default: "ForecastComposer" },
+    calculationVersion: { type: String, default: "4.2D" },
+    schemaVersion: { type: String, default: "1.0" },
   },
   {
     timestamps: true,

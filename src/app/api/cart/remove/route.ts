@@ -6,6 +6,7 @@ import OrderSessionModel from "@/models/OrderSession";
 import RestaurantModel from "@/models/Restaurant";
 import { calculateCartTotals } from "@/lib/services/cartService";
 import { eventBus } from "@/lib/services/eventBus";
+import { dispatchAnalytics } from "@/lib/analytics/dispatchAnalytics";
 
 const removeSchema = z.object({
   sessionId: z.string().refine((val) => mongoose.Types.ObjectId.isValid(val), { message: "Invalid sessionId" }),
@@ -60,6 +61,12 @@ export async function POST(req: Request) {
       restaurantId: session.restaurantId.toString(),
       tableId: session.tableId.toString(),
       timestamp: new Date(),
+    });
+
+    dispatchAnalytics("remove_from_cart", {
+      sessionId: session._id.toString(),
+      restaurantId: session.restaurantId.toString(),
+      cartItemId,
     });
 
     return NextResponse.json({

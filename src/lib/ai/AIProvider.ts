@@ -12,16 +12,13 @@ export interface SentimentAnalysisResult {
   keywords: string[];
 }
 
-export interface ForecastResult {
-  next7DaysRevenue: number[];
-  next7DaysOrders: number[];
-  next24HoursTraffic: number[];
-  confidenceScore: number;
+export interface ForecastExplanation {
+  explanation: string;
 }
 
 export interface AIProvider {
   analyzeReview(text: string, rating: number): Promise<SentimentAnalysisResult>;
   generateRecommendations(restaurantId: string): Promise<AIRecommendation[]>;
-  generateForecast(restaurantId: string): Promise<ForecastResult>;
-  semanticSearch(query: string, items: any[]): Promise<any[]>;
+  explainForecast(restaurantId: string, predictedOrders: number, predictedRevenue: number, recentTrend: string): Promise<ForecastExplanation>;
+  summarizeRestaurantHealth(restaurantId: string, healthStats: any): Promise<string>;
 }

@@ -15,6 +15,11 @@ export interface IRecommendationCache extends Document {
   sourceDataHash?: string;
   generatedAt: Date;
   expiresAt: Date;
+  version: number;
+  schemaVersion: string;
+  generatedBy: string;
+  lastUpdated: Date;
+  calculationVersion: string;
 }
 
 const RecommendationCacheSchema = new Schema<IRecommendationCache>(
@@ -33,6 +38,11 @@ const RecommendationCacheSchema = new Schema<IRecommendationCache>(
     sourceDataHash: { type: String },
     generatedAt: { type: Date, default: Date.now },
     expiresAt: { type: Date, required: true },
+    version: { type: Number, default: 1 },
+    schemaVersion: { type: String, default: "1.0" },
+    generatedBy: { type: String, default: "RecommendationComposer" },
+    lastUpdated: { type: Date, default: Date.now },
+    calculationVersion: { type: String, default: "4.2D" },
   },
   { timestamps: true }
 );

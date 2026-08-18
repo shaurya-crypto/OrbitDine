@@ -4,6 +4,8 @@ import Restaurant from "@/models/Restaurant";
 import OrderSession from "@/models/OrderSession";
 import User from "@/models/User";
 import { verifyAccessToken } from "@/lib/auth/jwt";
+import mongoose from "mongoose";
+import CustomerDashboardCache from "@/models/CustomerDashboardCache";
 
 export async function GET(req: NextRequest) {
   try {
@@ -28,11 +30,9 @@ export async function GET(req: NextRequest) {
     // 1. Fetch User Data (for saved restaurants)
     const user = await User.findById(userId).populate("savedRestaurants");
     
-    // 2. Fetch Recent Orders
-    const recentOrders = await OrderSession.find({ userId })
-      .populate("restaurantId", "name logo")
-      .sort({ createdAt: -1 })
-      .limit(5);
+    // 2. Fetch Recent Orders from Cache
+    const cache = await CustomerDashboardCache.findOne({ userId }).lean();
+    const recentOrders = cache?.recentOrders || [];
       
     // 3. Fetch Restaurants (Marketplace)
     const query: any = { status: "active" };
@@ -63,12 +63,12 @@ export async function GET(req: NextRequest) {
       user: {
         savedRestaurants: user?.savedRestaurants || []
       },
-      recentOrders: recentOrders.map(order => ({
-        _id: order._id,
-        restaurantName: (order.restaurantId as any)?.name || "Unknown Restaurant",
-        restaurantId: (order.restaurantId as any)?._id,
-        totalAmount: order.cart ? order.cart.reduce((sum: number, item: any) => sum + item.itemTotal, 0) : 0,
-        date: order.createdAt,
+      recentOrders: recentOrders.map((order: any) => ({
+        _id: order.sessionId || order._id,
+        restaurantName: order.restaurant?.name || "Unknown Restaurant",
+        restaurantId: order.restaurant?.id,
+        totalAmount: order.total || 0,
+        date: order.date || order.createdAt,
         status: order.status
       })),
       exploreRestaurants

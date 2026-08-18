@@ -75,9 +75,13 @@ export function KitchenPerformance({ restaurantId }: { restaurantId: string }) {
                 </div>
               ))}
             </div>
-          ) : (
+          ) : data.activeOrders > 0 ? (
             <div className="flex items-center gap-2 text-green-500 bg-green-500/10 border border-green-500/20 p-3 rounded-xl text-sm font-medium">
               <CheckCircle2 size={16} /> All orders are within estimated preparation time.
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 text-text-secondary bg-surface border border-border p-3 rounded-xl text-sm font-medium">
+              <Clock size={16} /> No active orders at the moment.
             </div>
           )}
         </div>
@@ -88,9 +92,9 @@ export function KitchenPerformance({ restaurantId }: { restaurantId: string }) {
         <div className="space-y-6">
            <div className="bg-blue-500/10 border border-blue-500/20 p-4 rounded-xl">
               <p className="text-xs text-blue-400 font-bold uppercase tracking-wide mb-1">Next Hour Prediction</p>
-              <div className="text-xl font-bold text-blue-500 mb-2">High Load Expected</div>
+              <div className="text-xl font-bold text-blue-500 mb-2">{data.forecastTitle || "Warming Up"}</div>
               <p className="text-sm text-text-primary">
-                Predicting a 40% surge in orders based on historical data for this time slot.
+                {data.forecastDescription || "Analytics engine is building cache. Predictions unavailable."}
               </p>
            </div>
            
@@ -107,8 +111,13 @@ export function KitchenPerformance({ restaurantId }: { restaurantId: string }) {
            <div>
              <h4 className="text-xs font-medium text-text-secondary uppercase mb-2">Staff Recommendations</h4>
              <ul className="text-sm space-y-2">
-               <li className="flex gap-2"><span className="text-accent">•</span> Prep {data.hotItem} early (trending)</li>
-               <li className="flex gap-2"><span className="text-accent">•</span> Assign 2 runners to dining area</li>
+               {data.staffRecommendations && data.staffRecommendations.length > 0 ? (
+                 data.staffRecommendations.map((rec: string, idx: number) => (
+                   <li key={idx} className="flex gap-2"><span className="text-accent">•</span> {rec}</li>
+                 ))
+               ) : (
+                 <li className="text-text-secondary italic">No recommendations at this time.</li>
+               )}
              </ul>
            </div>
         </div>

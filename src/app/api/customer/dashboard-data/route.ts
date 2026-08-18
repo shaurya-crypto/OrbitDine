@@ -1,12 +1,8 @@
 import { NextResponse, NextRequest } from "next/server";
 import connectToDatabase from "@/lib/mongodb/db";
 import User from "@/models/User";
-import OrderSession from "@/models/OrderSession";
 import Restaurant from "@/models/Restaurant";
-import Review from "@/models/Review";
 import MenuItem from "@/models/MenuItem";
-import Order from "@/models/Order";
-import Bill from "@/models/Bill";
 import { verifyAccessToken } from "@/lib/auth/jwt";
 import { processSecurityPipeline } from "@/lib/security/pipeline";
 import CustomerDashboardCache from "@/models/CustomerDashboardCache";
@@ -27,18 +23,6 @@ export async function GET(req: NextRequest) {
     if (!decoded || !decoded.userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     await connectToDatabase();
-    
-    // Prevent tree-shaking of imported schemas
-    if (!MenuItem) console.warn("MenuItem not loaded");
-    if (!Restaurant) console.warn("Restaurant not loaded");
-    if (!Review) console.warn("Review not loaded");
-    if (!Order) console.warn("Order not loaded");
-    if (!Bill) console.warn("Bill not loaded");
-
-    const url = new URL(req.url);
-    const limit = Math.min(50, Math.max(1, parseInt(url.searchParams.get("limit") || "20")));
-    const page = Math.max(1, parseInt(url.searchParams.get("page") || "1"));
-    const skip = (page - 1) * limit;
 
     const user = await User.findById(decoded.userId)
       .populate("savedRestaurants", "name bannerImage cuisine type")
@@ -46,26 +30,7 @@ export async function GET(req: NextRequest) {
 
     if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-    // ═══ ORDER HISTORY ═══
-    const sessions = await OrderSession.find({ userId: user._id })
-      .populate("restaurantId", "name bannerImage")
-      .populate("orderIds")
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    const sessionIds = sessions.map(s => s._id);
-    const bills = await Bill.find({ sessionId: { $in: sessionIds } }).lean();
-    const billMap = new Map(bills.map((b: any) => [b.sessionId.toString(), b]));
-
-    // ═══ REVIEWS ═══
-    const reviews = await Review.find({ customerId: user._id })
-      .populate("restaurantId", "name")
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    // ═══ FAST DASHBOARD READ ═══
+    // ═══ FAST DASHBOARD READ (NO AGGREGATIONS) ═══
     const cache = await CustomerDashboardCache.findOne({ userId: user._id }).lean();
     const recommendationDoc = await RecommendationCache.findOne({ userId: user._id }).lean();
     
@@ -119,39 +84,10 @@ export async function GET(req: NextRequest) {
           locationEnabled: user.locationEnabled || false,
           defaultCity: user.defaultCity || "",
         },
-        recentOrders: sessions.map((s: any) => {
-          const bill: any = billMap.get(s._id.toString());
-          const orders = s.orderIds || [];
-          
-          let itemsCount = 0;
-          let total = 0;
-          
-          if (bill) {
-             itemsCount = bill.itemsSnapshot?.reduce((acc: number, item: any) => acc + item.quantity, 0) || 0;
-             total = bill.grandTotal || 0;
-          } else {
-             orders.forEach((order: any) => {
-               if (order.status !== 'cancelled') {
-                 itemsCount += order.items?.reduce((acc: number, item: any) => acc + item.quantity, 0) || 0;
-                 total += order.grandTotal || 0;
-               }
-             });
-             itemsCount += s.cart?.reduce((acc: number, item: any) => acc + item.quantity, 0) || 0;
-             total += s.cart?.reduce((acc: number, item: any) => acc + item.itemTotal, 0) || 0;
-          }
-          
-          return {
-            sessionId: s._id,
-            restaurant: s.restaurantId ? { id: s.restaurantId._id, name: s.restaurantId.name, image: s.restaurantId.bannerImage } : null,
-            date: s.createdAt,
-            itemsCount,
-            total,
-            status: s.status,
-          };
-        }),
+        recentOrders: cache?.recentOrders || [],
         savedRestaurants: user.savedRestaurants || [],
         favoriteItems: user.favoriteItems || [],
-        recentReviews: reviews,
+        recentReviews: cache?.recentReviews || [],
         monthlySpendingChart: cache?.monthlySpendingChart || [],
         favoriteHoursChart: cache?.favoriteHoursChart || [],
         favoriteRestaurant: cache?.preferredRestaurant || null,

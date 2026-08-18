@@ -20,7 +20,8 @@ export default function AnalyticsPage() {
   const toast = useToast();
   const [data, setData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
+  const [lastUpdated, setLastUpdated] = useState<string>("");
+  const [cacheStatus, setCacheStatus] = useState<string>("hit");
 
   const fetchAnalytics = async () => {
     if (!restaurantId) return;
@@ -28,7 +29,13 @@ export default function AnalyticsPage() {
     try {
       const res = await axios.get(`/restaurant/analytics?restaurantId=${restaurantId}&section=${activeSection}&timeRange=${timeRange}`);
       setData(res.data);
-      setLastUpdated(new Date());
+      if (res.data.cacheStatus === "building") {
+        setCacheStatus("building");
+        setLastUpdated("Never (Building Cache...)");
+      } else {
+        setCacheStatus("hit");
+        setLastUpdated(res.data.dataFreshness || new Date(res.data.lastUpdated).toLocaleTimeString());
+      }
     } catch (err) {
       console.error(err);
       toast.error("Failed to load analytics data.");
@@ -36,6 +43,20 @@ export default function AnalyticsPage() {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    let timeoutId: NodeJS.Timeout;
+    
+    if (cacheStatus === "building") {
+      timeoutId = setTimeout(() => {
+        fetchAnalytics();
+      }, 3000);
+    }
+    
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [cacheStatus, restaurantId, activeSection, timeRange]);
 
   useEffect(() => {
     fetchAnalytics();
@@ -67,7 +88,9 @@ export default function AnalyticsPage() {
         
         <div className="flex flex-col items-end gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-text-secondary">Last updated: {lastUpdated.toLocaleTimeString()}</span>
+            <span className="text-xs text-text-secondary">
+              {cacheStatus === "building" ? "Rebuilding cache..." : `Last updated: ${lastUpdated}`}
+            </span>
             <button onClick={fetchAnalytics} className="p-1.5 bg-surface border border-border rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
               <RefreshCw size={14} className={isLoading ? "animate-spin text-accent" : "text-text-secondary"} />
             </button>
@@ -122,7 +145,16 @@ export default function AnalyticsPage() {
           </div>
         )}
 
-        {!isLoading && data && (
+        {cacheStatus === "building" && (
+          <div className="absolute inset-0 z-10 bg-surface/80 backdrop-blur-sm flex items-center justify-center rounded-3xl">
+            <div className="flex flex-col items-center gap-3">
+              <Loader2 className="animate-spin text-accent" size={32} />
+              <span className="text-sm text-text-secondary font-medium">Analytics engine is warming up cache...</span>
+            </div>
+          </div>
+        )}
+
+        {!isLoading && data && cacheStatus !== "building" && (
           <div className="animate-in fade-in zoom-in-95 duration-500">
             { activeSection === 'revenue' && <RevenueSection data={data} /> }
             { activeSection === 'orders' && <OrdersSection data={data} /> }
@@ -166,9 +198,9 @@ function RevenueSection({ data }: { data: any }) {
   return (
     <div className="space-y-8">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <MetricCard title="Total Revenue" value={`₹${data.revenuePeriod.toFixed(2)}`} />
-        <MetricCard title="Estimated Profit" value={`₹${((data.revenuePeriod || 0) * 0.4).toFixed(2)}`} valueColor="text-green-500" />
-        <MetricCard title="Est. COGS" value={`₹${((data.revenuePeriod || 0) * 0.35).toFixed(2)}`} valueColor="text-orange-500" />
+        <MetricCard title="Total Revenue" value={`₹${(data.revenuePeriod || 0).toFixed(2)}`} />
+        <MetricCard title="Net Profit" value={data.cogsPeriod != null ? `₹${((data.revenuePeriod || 0) - data.cogsPeriod).toFixed(2)}` : "Not tracked"} valueColor="text-green-500" />
+        <MetricCard title="Est. COGS" value={data.cogsPeriod != null ? `₹${data.cogsPeriod.toFixed(2)}` : "Not tracked"} valueColor="text-orange-500" />
         <MetricCard 
           title="Growth Rate" 
           value={`${isPositive ? '+' : ''}${data.growthPct}%`} 
@@ -181,7 +213,7 @@ function RevenueSection({ data }: { data: any }) {
         <div className="lg:col-span-2">
           <h3 className="text-lg font-medium mb-4">Revenue & Forecast Trend</h3>
         <div className="w-full">
-          <ResponsiveContainer width="100%" height={350}>
+          <ResponsiveContainer width="99%" height={350} minWidth={0} minHeight={0}>
           <AreaChart data={mergedChartData}>
             <defs>
               <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
@@ -231,7 +263,7 @@ function RevenueSection({ data }: { data: any }) {
         <div className="lg:col-span-3">
           <h3 className="text-lg font-medium mb-4">Orders Volume Over Time</h3>
           <div className="w-full bg-zinc-50 dark:bg-zinc-900 border border-border rounded-2xl p-6 h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="99%" height="100%" minWidth={0} minHeight={0}>
               <BarChart data={mergedChartData}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#333" />
                 <XAxis dataKey="date" stroke="#888" fontSize={12} tickLine={false} axisLine={false} />
@@ -269,7 +301,7 @@ function OrdersSection({ data }: { data: any }) {
         <div>
           <h3 className="text-lg font-medium mb-4">Order Status Distribution</h3>
           <div className="w-full">
-            <ResponsiveContainer width="100%" height={300}>
+            <ResponsiveContainer width="99%" height={300} minWidth={0} minHeight={0}>
             <PieChart>
               <Pie data={pieData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
                 {pieData.map((entry, index) => (
@@ -355,7 +387,7 @@ function MenuSection({ data }: { data: any }) {
       <div className="md:col-span-2 xl:col-span-4 mt-8">
         <h3 className="text-lg font-medium mb-4">Top Sellers Volume</h3>
         <div className="bg-zinc-50 dark:bg-zinc-900 border border-border rounded-2xl p-6 h-[300px]">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="99%" height="100%" minWidth={0} minHeight={0}>
             <BarChart data={data.topSellers.slice(0, 10)}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#333" />
               <XAxis dataKey="_id" stroke="#888" fontSize={12} tickLine={false} axisLine={false} />
@@ -385,7 +417,7 @@ function CustomersSection({ data }: { data: any }) {
         <div className="p-6 bg-zinc-50 dark:bg-zinc-900 border border-border rounded-2xl">
           <h3 className="text-lg font-medium mb-4">Customer Segments</h3>
           <div className="h-[250px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="99%" height="100%" minWidth={0} minHeight={0}>
               <PieChart>
                 <Pie 
                   data={[
@@ -504,7 +536,7 @@ function FeedbackSection({ data }: { data: any }) {
         <div>
           <h3 className="text-lg font-medium mb-4">Rating Distribution</h3>
           <div className="w-full">
-            <ResponsiveContainer width="100%" height={300}>
+            <ResponsiveContainer width="99%" height={300} minWidth={0} minHeight={0}>
             <BarChart data={chartData} layout="vertical" margin={{ left: 20 }}>
               <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#333" />
               <XAxis type="number" stroke="#888" fontSize={12} />
@@ -573,7 +605,7 @@ function FeedbackSection({ data }: { data: any }) {
       <div className="mt-8">
         <h3 className="text-lg font-medium mb-4">Review Trend Over Time</h3>
         <div className="bg-zinc-50 dark:bg-zinc-900 border border-border rounded-2xl p-6 h-[300px]">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="99%" height="100%" minWidth={0} minHeight={0}>
             <LineChart data={data.reviewTrend}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#333" />
               <XAxis dataKey="_id" stroke="#888" fontSize={12} tickLine={false} axisLine={false} />
@@ -722,7 +754,7 @@ function DiscoverySection({ data }: { data: any }) {
       <div className="mt-8">
         <h3 className="text-lg font-medium mb-4">Conversion Funnel</h3>
         <div className="bg-zinc-50 dark:bg-zinc-900 border border-border rounded-2xl p-6 h-[350px]">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="99%" height="100%" minWidth={0} minHeight={0}>
             <BarChart 
               data={[
                 { step: 'Restaurant Views', count: data.events.restaurant_view || 0 },
@@ -819,7 +851,7 @@ function AudienceSection({ data }: { data: any }) {
           <h3 className="text-lg font-medium mb-1">AI Churn Risk Breakdown</h3>
           <p className="text-text-secondary text-sm mb-6">Distribution of customers based on ML churn predictions</p>
           <div className="h-[250px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="99%" height="100%" minWidth={0} minHeight={0}>
               <BarChart data={churnData}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#333" opacity={0.2} />
                 <XAxis dataKey="name" stroke="#888" fontSize={12} tickLine={false} axisLine={false} />
@@ -841,7 +873,7 @@ function AudienceSection({ data }: { data: any }) {
           <p className="text-text-secondary text-sm mb-6">Based on actual user favorite items and order history tags</p>
           <div className="h-[250px] w-full">
             {dietaryData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="99%" height="100%" minWidth={0} minHeight={0}>
                 <PieChart>
                   <Pie data={dietaryData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
                     {dietaryData.map((entry, index) => (

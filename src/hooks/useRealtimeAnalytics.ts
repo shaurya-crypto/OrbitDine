@@ -14,6 +14,10 @@ export function useRealtimeAnalytics(restaurantId: string | null) {
     },
     enabled: !!restaurantId,
     refetchOnWindowFocus: true,
+    refetchInterval: (query) => {
+      // @ts-ignore
+      return query?.state?.data?.cacheStatus === "building" ? 3000 : false;
+    }
   });
 
   useEffect(() => {

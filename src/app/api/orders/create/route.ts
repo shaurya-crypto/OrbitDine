@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withIdempotency } from "@/lib/idempotency";
+import { dispatchAnalytics } from "@/lib/analytics/dispatchAnalytics";
 import { z } from "zod";
 import mongoose from "mongoose";
 import dbConnect from "@/lib/mongodb/db";
@@ -166,6 +167,13 @@ export async function POST(req: NextRequest) {
       restaurantId: orderSession.restaurantId.toString(),
       tableId: orderSession.tableId.toString(),
       timestamp: now,
+    });
+
+    // Dispatch analytics event
+    dispatchAnalytics("checkout_started", {
+      sessionId: orderSession._id.toString(),
+      restaurantId: orderSession.restaurantId.toString(),
+      orderId: newOrder._id.toString(),
     });
 
     return NextResponse.json({

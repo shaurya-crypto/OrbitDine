@@ -1,27 +1,48 @@
+import { EventEmitter } from "events";
+
 export interface AnalyticsEventPayload {
+  eventId: string;
+  correlationId: string;
   eventName: string;
-  data: any;
+  data: Record<string, unknown>;
   timestamp: Date;
-  jobId?: string; // For tracking observability
 }
 
 export interface IAnalyticsQueue {
   enqueue(event: AnalyticsEventPayload): Promise<void>;
 }
 
-// In-Memory implementation that simply defers execution to the orchestrator
-// In the future, this can be swapped with BullMQ / RabbitMQ / SQS
-import { AnalyticsOrchestrator } from "./AnalyticsOrchestrator";
+/**
+ * Lightweight in-process analytics queue.
+ * Events are processed asynchronously via EventEmitter to avoid blocking API responses.
+ * No Redis dependency — runs entirely in the Node.js process.
+ */
+class InProcessQueue extends EventEmitter implements IAnalyticsQueue {
+  private initialized = false;
 
-export class InMemoryAnalyticsQueue implements IAnalyticsQueue {
-  async enqueue(event: AnalyticsEventPayload): Promise<void> {
-    // Fire and forget, simulating an async queue processor
-    setImmediate(() => {
-      AnalyticsOrchestrator.processEvent(event).catch(err => {
-        console.error("Queue Processing Error:", err);
+  constructor() {
+    super();
+    this.on("process_event", (event: AnalyticsEventPayload) => {
+      // Lazy-import to avoid circular deps
+      import("./AnalyticsWorker").then(({ AnalyticsWorker }) => {
+        AnalyticsWorker.processEvent(event).catch((err) => {
+          console.error("[AnalyticsQueue] Event processing failed:", err.message);
+        });
       });
     });
   }
+
+  async enqueue(event: AnalyticsEventPayload): Promise<void> {
+    if (!this.initialized) {
+      console.log("[AnalyticsQueue] ✓ In-process analytics queue active.");
+      this.initialized = true;
+    }
+    // Emit asynchronously so the calling API route doesn't wait
+    this.emit("process_event", event);
+  }
 }
 
-export const analyticsQueue = new InMemoryAnalyticsQueue();
+// Singleton — survives hot-reloads in development
+const globalForQueue = globalThis as unknown as { __analyticsQueue?: InProcessQueue };
+export const analyticsQueue: IAnalyticsQueue = globalForQueue.__analyticsQueue || new InProcessQueue();
+globalForQueue.__analyticsQueue = analyticsQueue as InProcessQueue;

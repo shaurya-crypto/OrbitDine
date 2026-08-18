@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import dbConnect from "@/lib/mongodb/db";
-import BillModel from "@/models/Bill";
+import RestaurantDashboardCache from "@/models/RestaurantDashboardCache";
+import AnalyticsHealth from "@/models/AnalyticsHealth";
 import OrderModel from "@/models/Order";
-import TableModel from "@/models/Table";
 
 export async function GET(req: Request, { params }: { params: Promise<{ restaurantId: string }> }) {
-  console.log("OVERVIEW API HIT!");
   try {
     await dbConnect();
     const { restaurantId } = await params;
@@ -17,125 +16,42 @@ export async function GET(req: Request, { params }: { params: Promise<{ restaura
 
     const restId = new mongoose.Types.ObjectId(restaurantId);
 
+    const [cache, healthCache] = await Promise.all([
+      RestaurantDashboardCache.findOne({ restaurantId: restId }).lean(),
+      AnalyticsHealth.findOne({ restaurantId: restId }).lean() as any,
+    ]);
+    
+    // Live queues for operations
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
 
     const todayEnd = new Date();
     todayEnd.setHours(23, 59, 59, 999);
-
-    // 1. Revenue Today
-    const billsToday = await BillModel.find({
-      restaurantId: restId,
-      createdAt: { $gte: todayStart, $lte: todayEnd },
-    }).lean();
-
-    const revenueToday = billsToday.reduce((sum, bill) => sum + bill.grandTotal, 0);
-
-    // 2. Orders Today
-    const ordersTodayCount = await OrderModel.countDocuments({
-      restaurantId: restId,
-      status: { $ne: "cancelled" },
-      createdAt: { $gte: todayStart, $lte: todayEnd },
-    });
-
-    // 3. Active Tables
-    const activeTablesCount = await TableModel.countDocuments({
-      restaurantId: restId,
-      status: { $ne: "available" },
-    });
-
-    // 4. Avg Order Value
-    const avgOrderValue = billsToday.length > 0 ? revenueToday / billsToday.length : 0;
-
-    // 5. Avg Ticket Time (Time from order created to served)
-    const ticketTimeAgg = await OrderModel.aggregate([
-      {
-        $match: {
-          restaurantId: restId,
-          status: "served",
-          servedAt: { $exists: true, $ne: null },
-          createdAt: { $gte: todayStart, $lte: todayEnd },
-        }
-      },
-      {
-        $project: {
-          durationMs: { $subtract: ["$servedAt", "$createdAt"] }
-        }
-      },
-      {
-        $group: {
-          _id: null,
-          avgDurationMs: { $avg: "$durationMs" }
-        }
-      }
-    ]);
     
-    // Convert ms to minutes
-    const avgTicketTime = ticketTimeAgg.length > 0 ? Math.round(ticketTimeAgg[0].avgDurationMs / 60000) : 0;
-
-    // 6. Top Selling Items Today
-    const topItemsAgg = await OrderModel.aggregate([
-      {
-        $match: {
-          restaurantId: restId,
-          status: { $ne: "cancelled" },
-          createdAt: { $gte: todayStart, $lte: todayEnd },
-        }
-      },
-      { $unwind: "$items" },
-      {
-        $group: {
-          _id: "$items.name",
-          totalQuantity: { $sum: "$items.quantity" },
-          totalRevenue: { $sum: { $multiply: ["$items.price", "$items.quantity"] } }
-        }
-      },
-      { $sort: { totalQuantity: -1 } },
-      { $limit: 5 }
+    const [ordersInQueue, readyOrders] = await Promise.all([
+      OrderModel.countDocuments({ restaurantId: restId, status: { $in: ["received", "preparing"] }, createdAt: { $gte: todayStart, $lte: todayEnd } }),
+      OrderModel.countDocuments({ restaurantId: restId, status: "ready", createdAt: { $gte: todayStart, $lte: todayEnd } })
     ]);
 
-    const topSellingItems = topItemsAgg.map(item => ({
-      name: item._id,
-      quantity: item.totalQuantity,
-      revenue: item.totalRevenue
-    }));
-
-    // 7. Peak Hours Today
-    const peakHoursAgg = await OrderModel.aggregate([
-      {
-        $match: {
-          restaurantId: restId,
-          status: { $ne: "cancelled" },
-          createdAt: { $gte: todayStart, $lte: todayEnd },
-        }
-      },
-      {
-        $group: {
-          _id: { $hour: "$createdAt" },
-          count: { $sum: 1 }
-        }
-      },
-      { $sort: { _id: 1 } }
-    ]);
-
-    const peakHours = peakHoursAgg.map(ph => ({
-      hour: ph._id,
-      orders: ph.count
+    const topSellingItems = (cache?.popularItems || []).slice(0, 5).map((item: any) => ({
+      name: item.name,
+      quantity: item.orders,
+      revenue: item.revenue || 0
     }));
 
     return NextResponse.json({
       success: true,
       data: {
-        revenueToday,
-        ordersToday: ordersTodayCount,
-        activeTables: activeTablesCount,
-        avgOrderValue,
-        avgTicketTime,
-        billsPending: billsToday.filter(b => b.status === "unpaid").length,
-        ordersInQueue: await OrderModel.countDocuments({ restaurantId: restId, status: { $in: ["received", "preparing"] }, createdAt: { $gte: todayStart, $lte: todayEnd } }),
-        readyOrders: await OrderModel.countDocuments({ restaurantId: restId, status: "ready", createdAt: { $gte: todayStart, $lte: todayEnd } }),
+        revenueToday: cache?.revenueToday || 0,
+        ordersToday: cache?.totalOrdersToday || 0,
+        activeTables: cache?.activeTables || 0,
+        avgOrderValue: cache?.totalOrdersToday ? (cache.revenueToday / cache.totalOrdersToday) : 0,
+        avgTicketTime: healthCache?.avgPrepTimeMins ? Math.round(healthCache.avgPrepTimeMins) : 0,
+        billsPending: cache?.pendingOrders || 0,
+        ordersInQueue,
+        readyOrders,
         topSellingItems,
-        peakHours
+        peakHours: cache?.hourlyData || []
       },
     }, { status: 200 });
   } catch (error: any) {
