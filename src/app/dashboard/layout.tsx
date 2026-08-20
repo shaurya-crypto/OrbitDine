@@ -2,7 +2,7 @@
 
 import { Sidebar } from "@/components/dashboard/layout/Sidebar";
 import { useAuthStore, Role } from "@/stores/authStore";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { realtimeService, ConnectionState } from "@/services/realtimeService";
@@ -30,8 +30,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const [isHydrated, setIsHydrated] = useState(false);
   const [isHydratingRole, setIsHydratingRole] = useState(false);
+  const isRefreshingRef = useRef(false);
 
   const handleRefreshPermissions = async (silent = false) => {
+    if (isRefreshingRef.current) return;
+    isRefreshingRef.current = true;
+    
     if (!silent) setIsHydratingRole(true);
     try {
       const res = await fetch("/api/auth/refresh", { method: "POST" });
@@ -51,6 +55,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       console.error(e);
     }
     if (!silent) setIsHydratingRole(false);
+    isRefreshingRef.current = false;
   };
 
   useEffect(() => {

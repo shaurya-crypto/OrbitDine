@@ -110,7 +110,8 @@ export class RestaurantAnalyticsEngine {
             {
               $group: {
                 _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
-                revenue: { $sum: "$grandTotal" }
+                revenue: { $sum: "$grandTotal" },
+                orders: { $sum: 1 }
               }
             },
             { $sort: { _id: 1 } }
@@ -344,7 +345,8 @@ export class RestaurantAnalyticsEngine {
 
     const last7DaysData = orderResults.last7Days ? orderResults.last7Days.map((d: any) => ({
       date: d._id,
-      revenue: parseFloat(d.revenue.toFixed(2))
+      revenue: parseFloat(d.revenue.toFixed(2)),
+      orders: d.orders
     })) : [];
 
     const reviewMetrics = reviewResults?.overall[0] || { avgRating: 0, totalReviews: 0, positive: 0, negative: 0 };

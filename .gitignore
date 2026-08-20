@@ -41,3 +41,18 @@ yarn-error.log*
 next-env.d.ts
 
 /scratch
+
+# IDE and OS
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
+.DS_Store
+
+# Caches
+.eslintcache
+.stylelintcache
+
+# Build outputs
+/dist

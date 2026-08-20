@@ -67,14 +67,16 @@ export default function LoginPage() {
         setAuth(responseData.userId, roles, responseData.restaurantId, responseData.fullName);
         router.refresh();
         
-        if (roles.includes("superadmin")) {
-          window.location.href = "/admin/dashboard";
-        } else if (roles.includes("owner") && !responseData.restaurantId) {
-          window.location.href = "/onboarding";
-        } else {
-          const highestRole = ["owner", "manager", "staff", "kitchen", "customer"].find(r => roles.includes(r)) || "customer";
-          window.location.href = `/dashboard/${highestRole}`;
-        }
+        setTimeout(() => {
+          if (roles.includes("superadmin")) {
+            window.location.href = "/admin/dashboard";
+          } else if (roles.includes("owner") && !responseData.restaurantId) {
+            window.location.href = "/onboarding";
+          } else {
+            const highestRole = ["owner", "manager", "staff", "kitchen", "customer"].find(r => roles.includes(r)) || "customer";
+            window.location.href = `/dashboard/${highestRole}`;
+          }
+        }, 300);
       } catch (error) {
         console.error("Login error:", error);
         toast.error("Network error. Please try again.");
@@ -111,14 +113,16 @@ export default function LoginPage() {
 
       router.refresh();
       
-      if (responseData.roles.includes("superadmin")) {
-        window.location.href = "/admin/dashboard";
-      } else if (responseData.roles.includes("owner") && !responseData.restaurantId) {
-        window.location.href = "/onboarding";
-      } else {
-        const highestRole = ["owner", "manager", "staff", "kitchen", "customer"].find(r => responseData.roles.includes(r));
-        window.location.href = `/dashboard/${highestRole || "customer"}`;
-      }
+      setTimeout(() => {
+        if (responseData.roles.includes("superadmin")) {
+          window.location.href = "/admin/dashboard";
+        } else if (responseData.roles.includes("owner") && !responseData.restaurantId) {
+          window.location.href = "/onboarding";
+        } else {
+          const highestRole = ["owner", "manager", "staff", "kitchen", "customer"].find(r => responseData.roles.includes(r));
+          window.location.href = `/dashboard/${highestRole || "customer"}`;
+        }
+      }, 300);
     } catch (error) {
       toast.error("Network error. Please try again.");
       setIsSubmitting(false);

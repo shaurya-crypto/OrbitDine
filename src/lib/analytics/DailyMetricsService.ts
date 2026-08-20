@@ -109,6 +109,7 @@ export class DailyMetricsService {
               $group: {
                 _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
                 revenue: { $sum: "$grandTotal" },
+                orders: { $sum: 1 },
               },
             },
             { $sort: { _id: 1 } },
@@ -143,6 +144,7 @@ export class DailyMetricsService {
     const last7DaysData = (results.last7Days || []).map((d: any) => ({
       date: d._id,
       revenue: parseFloat(d.revenue.toFixed(2)),
+      orders: d.orders || 0,
     }));
 
     const orderBreakdown = { received: 0, preparing: 0, ready: 0, served: 0, cancelled: 0 };
